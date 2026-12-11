@@ -1,6 +1,6 @@
 name: flutter_webview_tauri_web
 description: Web iframe compatibility layer for the flutter_webview_tauri plugin.
-version: 0.1.0
+version: 0.1.1
 homepage: https://github.com/HeroRickyGAMES/flutter_webview_tauri
 repository: https://github.com/HeroRickyGAMES/flutter_webview_tauri
 issue_tracker: https://github.com/HeroRickyGAMES/flutter_webview_tauri/issues
@@ -11,6 +11,8 @@ environment:
 
 dependencies:
   flutter:
+    sdk: flutter
+  flutter_web_plugins:
     sdk: flutter
   flutter_webview_tauri_platform_interface: ^0.1.0
   web: ^1.1.0

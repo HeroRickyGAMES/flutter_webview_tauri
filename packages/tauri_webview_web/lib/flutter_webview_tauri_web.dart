@@ -5,6 +5,7 @@ import 'dart:js_interop_unsafe';
 import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_web_plugins/flutter_web_plugins.dart';
 import 'package:flutter_webview_tauri_platform_interface/flutter_webview_tauri_platform_interface.dart';
 import 'package:web/web.dart' as web;
 
@@ -15,7 +16,11 @@ import 'package:web/web.dart' as web;
 /// browser tab. The iframe is removed when the controller is disposed.
 class TauriWebViewWeb extends TauriWebViewPlatform {
   /// Called by the Flutter web plugin registrant.
-  static void registerWith() {
+  ///
+  /// O registrant gerado pelo Flutter 3.50 chama `registerWith(Registrar)`.
+  /// A assinatura sem parametro quebrava o build web com
+  /// "Too many positional arguments: 0 allowed, but 1 found".
+  static void registerWith(Registrar registrar) {
     TauriWebViewPlatform.instance = TauriWebViewWeb();
   }
 
