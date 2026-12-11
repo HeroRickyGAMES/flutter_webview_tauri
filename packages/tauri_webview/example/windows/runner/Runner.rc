@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "dev.tauriwebview" "\0"
-            VALUE "FileDescription", "tauri_webview_example" "\0"
+            VALUE "FileDescription", "flutter_webview_tauri_example" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "tauri_webview_example" "\0"
+            VALUE "InternalName", "flutter_webview_tauri_example" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 dev.tauriwebview. All rights reserved." "\0"
-            VALUE "OriginalFilename", "tauri_webview_example.exe" "\0"
-            VALUE "ProductName", "tauri_webview_example" "\0"
+            VALUE "OriginalFilename", "flutter_webview_tauri_example.exe" "\0"
+            VALUE "ProductName", "flutter_webview_tauri_example" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

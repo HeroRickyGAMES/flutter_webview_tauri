@@ -1,4 +1,4 @@
-//! Rust core for the `tauri_webview` Flutter plugin.
+//! Rust core for the `flutter_webview_tauri` Flutter plugin.
 //!
 //! The core is intentionally small: it owns a `wry::WebView` per Flutter
 //! widget, forwards events as JSON to the C++ plugin glue and exposes a tiny C
@@ -230,7 +230,7 @@ fn apply_visibility(entry: &ViewEntry) {
 
 #[cfg(target_os = "linux")]
 fn tune_linux(webview: &WebView, memory_mode: &str, cache_enabled: bool) {
-    use webkit2gtk::{CacheModel, ProcessModel, WebContextExt, WebViewExt};
+    use webkit2gtk::{CacheModel, ProcessModel, SettingsExt, WebContextExt, WebViewExt};
     use wry::WebViewExtUnix;
 
     let native = webview.webview();
@@ -241,6 +241,7 @@ fn tune_linux(webview: &WebView, memory_mode: &str, cache_enabled: bool) {
         if let Some(context) = native.context() {
             let _ = context.set_cache_model(CacheModel::DocumentViewer);
             let _ = context.set_process_model(ProcessModel::SharedSecondaryProcess);
+            #[allow(deprecated)]
             let _ = context.set_web_process_count_limit(1);
         }
     }
@@ -510,7 +511,7 @@ fn create_view(
     };
     let data_directory = settings.data_directory.clone().map(PathBuf::from);
 
-    CONTEXT.with(|slot| {
+    let webview = CONTEXT.with(|slot| {
         let mut slot = slot.borrow_mut();
         let context = slot.get_or_insert_with(|| WebContext::new(data_directory));
         let builder = WebViewBuilder::new_with_web_context(context)
@@ -533,7 +534,7 @@ fn create_view(
                 unsafe { gtk::Fixed::from_glib_none(parent as *mut gtk::ffi::GtkFixed) };
             builder
                 .build_gtk(&fixed)
-                .map_err(|error| format!("WebKitGTK could not create the WebView: {error}"))
+                .map_err(|error| format!("WebKitGTK could not create the WebView: {error}"))?
         };
 
         #[cfg(target_os = "windows")]
@@ -556,10 +557,10 @@ fn create_view(
             let parent = ParentWindow(parent as isize);
             builder
                 .build_as_child(&parent)
-                .map_err(|error| format!("WebView2 could not create the WebView: {error}"))
+                .map_err(|error| format!("WebView2 could not create the WebView: {error}"))?
         };
 
-        webview
+        Ok::<WebView, String>(webview)
     })?;
 
     #[cfg(target_os = "linux")]
@@ -578,7 +579,7 @@ fn create_view(
 }
 
 #[no_mangle]
-pub extern "C" fn tauri_webview_core_create(
+pub extern "C" fn flutter_webview_tauri_core_create(
     id: i64,
     parent: *mut c_void,
     x: f64,
@@ -607,7 +608,7 @@ pub extern "C" fn tauri_webview_core_create(
         };
 
         // A new widget can reuse the id only after the old one was disposed.
-        tauri_webview_core_destroy(id);
+        flutter_webview_tauri_core_destroy(id);
 
         match create_view(id, parent, x, y, width, height, options, callback, user_data) {
             Ok(entry) => {
@@ -625,7 +626,7 @@ pub extern "C" fn tauri_webview_core_create(
 }
 
 #[no_mangle]
-pub extern "C" fn tauri_webview_core_set_bounds(
+pub extern "C" fn flutter_webview_tauri_core_set_bounds(
     id: i64,
     x: f64,
     y: f64,
@@ -827,7 +828,7 @@ fn command_impl(entry: &mut ViewEntry, method: &str, args: &Value) -> Result<(),
 }
 
 #[no_mangle]
-pub extern "C" fn tauri_webview_core_command(
+pub extern "C" fn flutter_webview_tauri_core_command(
     id: i64,
     method: *const c_char,
     args_json: *const c_char,
@@ -861,7 +862,7 @@ pub extern "C" fn tauri_webview_core_command(
 }
 
 #[no_mangle]
-pub extern "C" fn tauri_webview_core_get_url(id: i64) -> *mut c_char {
+pub extern "C" fn flutter_webview_tauri_core_get_url(id: i64) -> *mut c_char {
     guard_ptr(|| {
         VIEWS.with(|views| {
             let views = views.borrow();
@@ -877,7 +878,7 @@ pub extern "C" fn tauri_webview_core_get_url(id: i64) -> *mut c_char {
 }
 
 #[no_mangle]
-pub extern "C" fn tauri_webview_core_get_title(id: i64) -> *mut c_char {
+pub extern "C" fn flutter_webview_tauri_core_get_title(id: i64) -> *mut c_char {
     guard_ptr(|| {
         VIEWS.with(|views| {
             let views = views.borrow();
@@ -899,7 +900,7 @@ pub extern "C" fn tauri_webview_core_get_title(id: i64) -> *mut c_char {
 }
 
 #[no_mangle]
-pub extern "C" fn tauri_webview_core_can_go_back(id: i64) -> i32 {
+pub extern "C" fn flutter_webview_tauri_core_can_go_back(id: i64) -> i32 {
     guard_i32(|| {
         VIEWS.with(|views| {
             let views = views.borrow();
@@ -913,7 +914,7 @@ pub extern "C" fn tauri_webview_core_can_go_back(id: i64) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn tauri_webview_core_can_go_forward(id: i64) -> i32 {
+pub extern "C" fn flutter_webview_tauri_core_can_go_forward(id: i64) -> i32 {
     guard_i32(|| {
         VIEWS.with(|views| {
             let views = views.borrow();
@@ -927,24 +928,24 @@ pub extern "C" fn tauri_webview_core_can_go_forward(id: i64) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn tauri_webview_core_last_error() -> *const c_char {
+pub extern "C" fn flutter_webview_tauri_core_last_error() -> *const c_char {
     LAST_ERROR.with(|slot| slot.borrow().as_ptr())
 }
 
 #[no_mangle]
-pub extern "C" fn tauri_webview_core_destroy(id: i64) {
+pub extern "C" fn flutter_webview_tauri_core_destroy(id: i64) {
     let entry = VIEWS.with(|views| views.borrow_mut().remove(&id));
     drop(entry);
 }
 
 #[no_mangle]
-pub extern "C" fn tauri_webview_core_destroy_all() {
+pub extern "C" fn flutter_webview_tauri_core_destroy_all() {
     let entries: Vec<ViewEntry> = VIEWS.with(|views| views.borrow_mut().drain().map(|(_, v)| v).collect());
     drop(entries);
 }
 
 #[no_mangle]
-pub extern "C" fn tauri_webview_core_free_string(value: *mut c_char) {
+pub extern "C" fn flutter_webview_tauri_core_free_string(value: *mut c_char) {
     if value.is_null() {
         return;
     }

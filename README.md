@@ -1,4 +1,4 @@
-# tauri_webview
+# flutter_webview_tauri
 
 A low-memory Flutter WebView plugin backed by the operating-system WebView engine (the same class of engine used by Tauri/wry), with a Web iframe compatibility layer.
 
@@ -24,17 +24,17 @@ This repository is a multi-package workspace:
 
 | Package | Role |
 |---|---|
-| `packages/tauri_webview` | App-facing widget/API (`TauriWebView`, controller) |
-| `packages/tauri_webview_platform_interface` | Shared types and platform contract |
-| `packages/tauri_webview_android` | Android implementation (system WebView) |
-| `packages/tauri_webview_desktop` | Linux/Windows implementation (Rust + wry) |
-| `packages/tauri_webview_web` | Web implementation (`<iframe>`) |
+| `packages/flutter_webview_tauri` | App-facing widget/API (`TauriWebView`, controller) |
+| `packages/flutter_webview_tauri_platform_interface` | Shared types and platform contract |
+| `packages/flutter_webview_tauri_android` | Android implementation (system WebView) |
+| `packages/flutter_webview_tauri_desktop` | Linux/Windows implementation (Rust + wry) |
+| `packages/flutter_webview_tauri_web` | Web implementation (`<iframe>`) |
 
 ## Quick start
 
 ```dart
 import 'package:flutter/material.dart';
-import 'package:tauri_webview/tauri_webview.dart';
+import 'package:flutter_webview_tauri/flutter_webview_tauri.dart';
 
 class Page extends StatefulWidget {
   const Page({super.key});
@@ -97,10 +97,10 @@ The Flutter Linux/Windows plugin CMake invokes `cargo build --release` for the n
 
 ## Example
 
-See [`packages/tauri_webview/example`](packages/tauri_webview/example).
+See [`packages/flutter_webview_tauri/example`](packages/flutter_webview_tauri/example).
 
 ```bash
-cd packages/tauri_webview/example
+cd packages/flutter_webview_tauri/example
 flutter run -d linux   # or windows / android / chrome
 ```
 

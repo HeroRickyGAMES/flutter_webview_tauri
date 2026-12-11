@@ -16,10 +16,10 @@ typedef struct {
   GObjectClass parent_class;
 } TauriWebviewDesktopPluginClass;
 
-FLUTTER_PLUGIN_EXPORT GType tauri_webview_desktop_plugin_get_type();
+FLUTTER_PLUGIN_EXPORT GType flutter_webview_tauri_desktop_plugin_get_type();
 
 FLUTTER_PLUGIN_EXPORT void
-tauri_webview_desktop_plugin_register_with_registrar(
+flutter_webview_tauri_desktop_plugin_register_with_registrar(
     FlPluginRegistrar* registrar);
 
 G_END_DECLS

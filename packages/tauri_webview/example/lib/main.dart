@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart'; // ignore: deprecated_member_use
-import 'package:tauri_webview/tauri_webview.dart';
+import 'package:flutter_webview_tauri/flutter_webview_tauri.dart';
 
 void main() {
   runApp(const ExampleApp());
@@ -11,7 +11,7 @@ const String _demoHtml = r'''
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>tauri_webview bridge</title>
+    <title>flutter_webview_tauri bridge</title>
     <style>
       :root { color-scheme: light dark; }
       body {
@@ -66,7 +66,7 @@ class ExampleApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'tauri_webview',
+      title: 'flutter_webview_tauri',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorSchemeSeed: const Color(0xFF4F8CFF),
@@ -148,7 +148,7 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('tauri_webview'),
+        title: const Text('flutter_webview_tauri'),
         actions: <Widget>[
           IconButton(
             tooltip: 'Trim memory',

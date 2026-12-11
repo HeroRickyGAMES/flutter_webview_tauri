@@ -1,13 +1,13 @@
 [package]
-name = "tauri_webview_core"
+name = "flutter_webview_tauri_core"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.77"
-description = "Rust/wry core for the tauri_webview Flutter plugin"
+description = "Rust/wry core for the flutter_webview_tauri Flutter plugin"
 license = "MIT OR Apache-2.0"
 
 [lib]
-name = "tauri_webview_core"
+name = "flutter_webview_tauri_core"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]

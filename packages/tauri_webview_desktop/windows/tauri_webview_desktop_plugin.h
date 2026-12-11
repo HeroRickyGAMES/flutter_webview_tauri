@@ -8,7 +8,7 @@
 
 #include <memory>
 
-namespace tauri_webview_desktop {
+namespace flutter_webview_tauri_desktop {
 
 class TauriWebviewDesktopPlugin : public flutter::Plugin {
  public:
@@ -38,6 +38,6 @@ class TauriWebviewDesktopPlugin : public flutter::Plugin {
   HWND parent_window_ = nullptr;
 };
 
-}  // namespace tauri_webview_desktop
+}  // namespace flutter_webview_tauri_desktop
 
 #endif  // FLUTTER_PLUGIN_TAURI_WEBVIEW_DESKTOP_PLUGIN_H_

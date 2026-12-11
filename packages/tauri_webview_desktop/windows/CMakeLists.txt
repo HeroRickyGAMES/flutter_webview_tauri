@@ -4,21 +4,21 @@
 # customers of the plugin.
 cmake_minimum_required(VERSION 3.14)
 
-set(PROJECT_NAME "tauri_webview_desktop")
+set(PROJECT_NAME "flutter_webview_tauri_desktop")
 project(${PROJECT_NAME} LANGUAGES CXX)
 
 cmake_policy(VERSION 3.14...3.25)
 
-set(PLUGIN_NAME "tauri_webview_desktop_plugin")
+set(PLUGIN_NAME "flutter_webview_tauri_desktop_plugin")
 
 list(APPEND PLUGIN_SOURCES
-  "tauri_webview_desktop_plugin.cpp"
-  "tauri_webview_desktop_plugin.h"
+  "flutter_webview_tauri_desktop_plugin.cpp"
+  "flutter_webview_tauri_desktop_plugin.h"
 )
 
 add_library(${PLUGIN_NAME} SHARED
-  "include/tauri_webview_desktop/tauri_webview_desktop_plugin_c_api.h"
-  "tauri_webview_desktop_plugin_c_api.cpp"
+  "include/flutter_webview_tauri_desktop/flutter_webview_tauri_desktop_plugin_c_api.h"
+  "flutter_webview_tauri_desktop_plugin_c_api.cpp"
   ${PLUGIN_SOURCES}
 )
 
@@ -49,26 +49,26 @@ endif()
 
 set(RUST_CORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../native")
 set(RUST_TARGET_DIR "${RUST_CORE_DIR}/target")
-set(RUST_CORE_DLL "${RUST_TARGET_DIR}/release/tauri_webview_core.dll")
-set(RUST_CORE_IMPLIB "${RUST_TARGET_DIR}/release/tauri_webview_core.dll.lib")
+set(RUST_CORE_DLL "${RUST_TARGET_DIR}/release/flutter_webview_tauri_core.dll")
+set(RUST_CORE_IMPLIB "${RUST_TARGET_DIR}/release/flutter_webview_tauri_core.dll.lib")
 
-add_custom_target(tauri_webview_core_build
+add_custom_target(flutter_webview_tauri_core_build
   COMMAND ${CMAKE_COMMAND} -E env
           "CARGO_TARGET_DIR=${RUST_TARGET_DIR}"
           ${CARGO_EXECUTABLE} build --release
           --manifest-path "${RUST_CORE_DIR}/Cargo.toml"
   WORKING_DIRECTORY "${RUST_CORE_DIR}"
-  COMMENT "Building the tauri_webview Rust/wry core"
+  COMMENT "Building the flutter_webview_tauri Rust/wry core"
   VERBATIM
 )
 
-add_library(tauri_webview_core SHARED IMPORTED)
-set_target_properties(tauri_webview_core PROPERTIES
+add_library(flutter_webview_tauri_core SHARED IMPORTED)
+set_target_properties(flutter_webview_tauri_core PROPERTIES
   IMPORTED_LOCATION "${RUST_CORE_DLL}"
   IMPORTED_IMPLIB "${RUST_CORE_IMPLIB}"
 )
-add_dependencies(${PLUGIN_NAME} tauri_webview_core_build)
-target_link_libraries(${PLUGIN_NAME} PRIVATE tauri_webview_core)
+add_dependencies(${PLUGIN_NAME} flutter_webview_tauri_core_build)
+target_link_libraries(${PLUGIN_NAME} PRIVATE flutter_webview_tauri_core)
 
 # WebView2 loader. The DLL must sit next to the executable at runtime.
 if(CMAKE_SIZEOF_VOID_P EQUAL 8)
@@ -84,7 +84,7 @@ endif()
 set(WEBVIEW2_DLL
   "${CMAKE_CURRENT_SOURCE_DIR}/webview2/${WEBVIEW2_ARCH}/WebView2Loader.dll")
 
-set(tauri_webview_bundled_libraries
+set(flutter_webview_tauri_bundled_libraries
   "${RUST_CORE_DLL}"
   "${WEBVIEW2_DLL}"
   PARENT_SCOPE

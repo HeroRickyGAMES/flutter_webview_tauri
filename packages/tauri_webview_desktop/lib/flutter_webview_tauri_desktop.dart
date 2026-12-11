@@ -6,9 +6,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:tauri_webview_platform_interface/tauri_webview_platform_interface.dart';
+import 'package:flutter_webview_tauri_platform_interface/flutter_webview_tauri_platform_interface.dart';
 
-/// Linux and Windows implementation of `tauri_webview`.
+/// Linux and Windows implementation of `flutter_webview_tauri`.
 ///
 /// The native side is a small C++ plugin that links the Rust `wry` core (the
 /// same WebView abstraction used by Tauri). Each Flutter widget is mirrored by

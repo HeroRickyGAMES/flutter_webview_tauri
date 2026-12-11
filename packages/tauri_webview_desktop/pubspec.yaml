@@ -1,6 +1,6 @@
-name: tauri_webview_desktop
+name: flutter_webview_tauri_desktop
 description: >-
-  Linux (WebKitGTK) and Windows (WebView2) implementation of tauri_webview,
+  Linux (WebKitGTK) and Windows (WebView2) implementation of flutter_webview_tauri,
   powered by wry, the WebView engine used by Tauri.
 version: 0.1.0
 homepage: https://github.com/HeroRickyGAMES/flutter_webview_tauri
@@ -14,7 +14,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  tauri_webview_platform_interface: ^0.1.0
+  flutter_webview_tauri_platform_interface: ^0.1.0
 
 dev_dependencies:
   flutter_test:
@@ -23,7 +23,7 @@ dev_dependencies:
 
 flutter:
   plugin:
-    implements: tauri_webview
+    implements: flutter_webview_tauri
     platforms:
       linux:
         pluginClass: TauriWebviewDesktopPlugin

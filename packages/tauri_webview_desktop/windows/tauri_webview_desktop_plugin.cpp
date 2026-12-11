@@ -1,4 +1,4 @@
-#include "tauri_webview_desktop_plugin.h"
+#include "flutter_webview_tauri_desktop_plugin.h"
 
 #include <flutter/plugin_registrar_windows.h>
 #include <windows.h>
@@ -8,9 +8,9 @@
 #include <string>
 #include <variant>
 
-#include "tauri_webview_core.h"
+#include "flutter_webview_tauri_core.h"
 
-namespace tauri_webview_desktop {
+namespace flutter_webview_tauri_desktop {
 
 namespace {
 
@@ -196,7 +196,7 @@ const std::string* StringArg(const flutter::EncodableMap& args,
 }
 
 std::string LastError() {
-  const char* error = tauri_webview_core_last_error();
+  const char* error = flutter_webview_tauri_core_last_error();
   if (error == nullptr || error[0] == '\0') {
     return "Unknown native WebView error";
   }
@@ -237,7 +237,7 @@ TauriWebviewDesktopPlugin::~TauriWebviewDesktopPlugin() {
   if (channel_ != nullptr) {
     channel_->SetMethodCallHandler(nullptr);
   }
-  tauri_webview_core_destroy_all();
+  flutter_webview_tauri_core_destroy_all();
 }
 
 void TauriWebviewDesktopPlugin::EventCallback(int64_t id,
@@ -269,22 +269,22 @@ void TauriWebviewDesktopPlugin::HandleMethodCall(
 
   if (method == "create") {
     if (parent_window_ == nullptr) {
-      result->Error("tauri_webview",
+      result->Error("flutter_webview_tauri",
                     "The Flutter Windows view is not available.");
       return;
     }
     const std::string* options = StringArg(map, "options");
     if (options == nullptr) {
-      result->Error("tauri_webview",
+      result->Error("flutter_webview_tauri",
                     "create requires the serialized options.");
       return;
     }
-    const int32_t status = tauri_webview_core_create(
+    const int32_t status = flutter_webview_tauri_core_create(
         IntArg(map, "id"), reinterpret_cast<void*>(parent_window_),
         DoubleArg(map, "x"), DoubleArg(map, "y"), DoubleArg(map, "w"),
         DoubleArg(map, "h"), options->c_str(), EventCallback, this);
     if (status != 0) {
-      result->Error("tauri_webview", LastError());
+      result->Error("flutter_webview_tauri", LastError());
       return;
     }
     result->Success();
@@ -292,12 +292,12 @@ void TauriWebviewDesktopPlugin::HandleMethodCall(
   }
 
   if (method == "updateBounds") {
-    const int32_t status = tauri_webview_core_set_bounds(
+    const int32_t status = flutter_webview_tauri_core_set_bounds(
         IntArg(map, "id"), DoubleArg(map, "x"), DoubleArg(map, "y"),
         DoubleArg(map, "w"), DoubleArg(map, "h"),
         BoolArg(map, "visible", true) ? 1 : 0);
     if (status != 0) {
-      result->Error("tauri_webview", LastError());
+      result->Error("flutter_webview_tauri", LastError());
       return;
     }
     result->Success();
@@ -305,27 +305,27 @@ void TauriWebviewDesktopPlugin::HandleMethodCall(
   }
 
   if (method == "dispose") {
-    tauri_webview_core_destroy(IntArg(map, "id"));
+    flutter_webview_tauri_core_destroy(IntArg(map, "id"));
     result->Success();
     return;
   }
 
   if (method == "disposeAll") {
-    tauri_webview_core_destroy_all();
+    flutter_webview_tauri_core_destroy_all();
     result->Success();
     return;
   }
 
   if (method == "getUrl" || method == "getTitle") {
     const int64_t id = IntArg(map, "id");
-    char* value = method == "getUrl" ? tauri_webview_core_get_url(id)
-                                     : tauri_webview_core_get_title(id);
+    char* value = method == "getUrl" ? flutter_webview_tauri_core_get_url(id)
+                                     : flutter_webview_tauri_core_get_title(id);
     if (value == nullptr) {
       result->Success();
       return;
     }
     std::string copy(value);
-    tauri_webview_core_free_string(value);
+    flutter_webview_tauri_core_free_string(value);
     result->Success(flutter::EncodableValue(copy));
     return;
   }
@@ -333,21 +333,21 @@ void TauriWebviewDesktopPlugin::HandleMethodCall(
   if (method == "canGoBack" || method == "canGoForward") {
     const int64_t id = IntArg(map, "id");
     const bool can = method == "canGoBack"
-                         ? tauri_webview_core_can_go_back(id) != 0
-                         : tauri_webview_core_can_go_forward(id) != 0;
+                         ? flutter_webview_tauri_core_can_go_back(id) != 0
+                         : flutter_webview_tauri_core_can_go_forward(id) != 0;
     result->Success(flutter::EncodableValue(can));
     return;
   }
 
   const std::string args_json = ArgsToJson(method_call.arguments());
   const int32_t status =
-      tauri_webview_core_command(IntArg(map, "id"), method.c_str(),
+      flutter_webview_tauri_core_command(IntArg(map, "id"), method.c_str(),
                                  args_json.c_str());
   if (status != 0) {
-    result->Error("tauri_webview", LastError());
+    result->Error("flutter_webview_tauri", LastError());
     return;
   }
   result->Success();
 }
 
-}  // namespace tauri_webview_desktop
+}  // namespace flutter_webview_tauri_desktop

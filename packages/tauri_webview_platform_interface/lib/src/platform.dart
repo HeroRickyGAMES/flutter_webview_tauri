@@ -48,8 +48,8 @@ class _UnimplementedPlatform extends TauriWebViewPlatform {
     TauriWebViewCreationParams params,
   ) {
     throw UnsupportedError(
-      'No tauri_webview implementation was registered for this platform. '
-      'Make sure the app depends on tauri_webview (which pulls the default '
+      'No flutter_webview_tauri implementation was registered for this platform. '
+      'Make sure the app depends on flutter_webview_tauri (which pulls the default '
       'packages) and that the platform is Android, Linux, Windows or Web.',
     );
   }
@@ -57,7 +57,7 @@ class _UnimplementedPlatform extends TauriWebViewPlatform {
   @override
   Widget buildView(TauriWebViewController controller) {
     throw UnsupportedError(
-      'No tauri_webview implementation was registered for this platform.',
+      'No flutter_webview_tauri implementation was registered for this platform.',
     );
   }
 }

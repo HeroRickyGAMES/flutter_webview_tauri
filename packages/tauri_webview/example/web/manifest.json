@@ -1,6 +1,6 @@
 {
-    "name": "tauri_webview_example",
-    "short_name": "tauri_webview_example",
+    "name": "flutter_webview_tauri_example",
+    "short_name": "flutter_webview_tauri_example",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

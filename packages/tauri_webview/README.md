@@ -1,5 +1,5 @@
-# tauri_webview
+# flutter_webview_tauri
 
-App-facing package for the `tauri_webview` plugin.
+App-facing package for the `flutter_webview_tauri` plugin.
 
 See the repository root README for usage, architecture, and platform notes.

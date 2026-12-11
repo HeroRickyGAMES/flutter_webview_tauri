@@ -1,4 +1,4 @@
-#include "include/tauri_webview_desktop/tauri_webview_desktop_plugin.h"
+#include "include/flutter_webview_tauri_desktop/flutter_webview_tauri_desktop_plugin.h"
 
 #include <flutter_linux/flutter_linux.h>
 #include <gtk/gtk.h>
@@ -7,11 +7,11 @@
 #include <cstdio>
 #include <string>
 
-#include "tauri_webview_core.h"
+#include "flutter_webview_tauri_core.h"
 
 #define TAURI_WEBVIEW_DESKTOP_PLUGIN(obj)                                  \
   (G_TYPE_CHECK_INSTANCE_CAST((obj),                                       \
-                              tauri_webview_desktop_plugin_get_type(),     \
+                              flutter_webview_tauri_desktop_plugin_get_type(),     \
                               TauriWebviewDesktopPlugin))
 
 struct _TauriWebviewDesktopPlugin {
@@ -21,7 +21,7 @@ struct _TauriWebviewDesktopPlugin {
 };
 
 G_DEFINE_TYPE(TauriWebviewDesktopPlugin,
-              tauri_webview_desktop_plugin,
+              flutter_webview_tauri_desktop_plugin,
               g_object_get_type())
 
 namespace {
@@ -189,13 +189,13 @@ const gchar* StringArg(FlValue* args, const char* key) {
 }
 
 const gchar* LastError() {
-  const gchar* error = tauri_webview_core_last_error();
+  const gchar* error = flutter_webview_tauri_core_last_error();
   return error == nullptr || error[0] == '\0' ? "Unknown native WebView error"
                                               : error;
 }
 
 void RespondError(FlMethodCall* method_call, const std::string& message) {
-  fl_method_call_respond_error(method_call, "tauri_webview", message.c_str(),
+  fl_method_call_respond_error(method_call, "flutter_webview_tauri", message.c_str(),
                                nullptr, nullptr);
 }
 
@@ -264,7 +264,7 @@ void MethodCallHandler(FlMethodChannel* channel,
       RespondError(method_call, "create requires the serialized options.");
       return;
     }
-    const int32_t result = tauri_webview_core_create(
+    const int32_t result = flutter_webview_tauri_core_create(
         IntArg(args, "id"), self->overlay, DoubleArg(args, "x"),
         DoubleArg(args, "y"), DoubleArg(args, "w"), DoubleArg(args, "h"),
         options, EventCallback, self);
@@ -277,7 +277,7 @@ void MethodCallHandler(FlMethodChannel* channel,
   }
 
   if (g_strcmp0(method, "updateBounds") == 0) {
-    const int32_t result = tauri_webview_core_set_bounds(
+    const int32_t result = flutter_webview_tauri_core_set_bounds(
         IntArg(args, "id"), DoubleArg(args, "x"), DoubleArg(args, "y"),
         DoubleArg(args, "w"), DoubleArg(args, "h"),
         BoolArg(args, "visible", true) ? 1 : 0);
@@ -290,13 +290,13 @@ void MethodCallHandler(FlMethodChannel* channel,
   }
 
   if (g_strcmp0(method, "dispose") == 0) {
-    tauri_webview_core_destroy(IntArg(args, "id"));
+    flutter_webview_tauri_core_destroy(IntArg(args, "id"));
     RespondSuccess(method_call);
     return;
   }
 
   if (g_strcmp0(method, "disposeAll") == 0) {
-    tauri_webview_core_destroy_all();
+    flutter_webview_tauri_core_destroy_all();
     RespondSuccess(method_call);
     return;
   }
@@ -305,14 +305,14 @@ void MethodCallHandler(FlMethodChannel* channel,
       g_strcmp0(method, "getTitle") == 0) {
     const int64_t id = IntArg(args, "id");
     char* value = g_strcmp0(method, "getUrl") == 0
-                      ? tauri_webview_core_get_url(id)
-                      : tauri_webview_core_get_title(id);
+                      ? flutter_webview_tauri_core_get_url(id)
+                      : flutter_webview_tauri_core_get_title(id);
     if (value == nullptr) {
       RespondSuccess(method_call);
       return;
     }
     g_autofree gchar* copy = g_strdup(value);
-    tauri_webview_core_free_string(value);
+    flutter_webview_tauri_core_free_string(value);
     RespondSuccess(method_call, fl_value_new_string(copy));
     return;
   }
@@ -321,15 +321,15 @@ void MethodCallHandler(FlMethodChannel* channel,
       g_strcmp0(method, "canGoForward") == 0) {
     const int64_t id = IntArg(args, "id");
     const bool can = g_strcmp0(method, "canGoBack") == 0
-                         ? tauri_webview_core_can_go_back(id) != 0
-                         : tauri_webview_core_can_go_forward(id) != 0;
+                         ? flutter_webview_tauri_core_can_go_back(id) != 0
+                         : flutter_webview_tauri_core_can_go_forward(id) != 0;
     RespondSuccess(method_call, fl_value_new_bool(can));
     return;
   }
 
   const std::string json = ArgsToJson(args);
   const int32_t result =
-      tauri_webview_core_command(IntArg(args, "id"), method, json.c_str());
+      flutter_webview_tauri_core_command(IntArg(args, "id"), method, json.c_str());
   if (result != 0) {
     RespondError(method_call, LastError());
     return;
@@ -337,33 +337,33 @@ void MethodCallHandler(FlMethodChannel* channel,
   RespondSuccess(method_call);
 }
 
-void tauri_webview_desktop_plugin_dispose(GObject* object) {
+void flutter_webview_tauri_desktop_plugin_dispose(GObject* object) {
   auto* self = TAURI_WEBVIEW_DESKTOP_PLUGIN(object);
   g_clear_object(&self->channel);
   self->overlay = nullptr;
-  G_OBJECT_CLASS(tauri_webview_desktop_plugin_parent_class)->dispose(object);
+  G_OBJECT_CLASS(flutter_webview_tauri_desktop_plugin_parent_class)->dispose(object);
 }
 
-void tauri_webview_desktop_plugin_class_init(
+void flutter_webview_tauri_desktop_plugin_class_init(
     TauriWebviewDesktopPluginClass* klass) {
-  G_OBJECT_CLASS(klass)->dispose = tauri_webview_desktop_plugin_dispose;
+  G_OBJECT_CLASS(klass)->dispose = flutter_webview_tauri_desktop_plugin_dispose;
 }
 
-void tauri_webview_desktop_plugin_init(TauriWebviewDesktopPlugin* self) {
+void flutter_webview_tauri_desktop_plugin_init(TauriWebviewDesktopPlugin* self) {
   self->channel = nullptr;
   self->overlay = nullptr;
 }
 
 }  // namespace
 
-void tauri_webview_desktop_plugin_register_with_registrar(
+void flutter_webview_tauri_desktop_plugin_register_with_registrar(
     FlPluginRegistrar* registrar) {
   auto* plugin = TAURI_WEBVIEW_DESKTOP_PLUGIN(
-      g_object_new(tauri_webview_desktop_plugin_get_type(), nullptr));
+      g_object_new(flutter_webview_tauri_desktop_plugin_get_type(), nullptr));
 
   plugin->overlay = EnsureOverlay(registrar);
   if (plugin->overlay == nullptr) {
-    g_warning("tauri_webview: could not install the GTK overlay.");
+    g_warning("flutter_webview_tauri: could not install the GTK overlay.");
   }
 
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();

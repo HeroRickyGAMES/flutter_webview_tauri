@@ -3,15 +3,15 @@
 # the plugin to fail to compile for some customers of the plugin.
 cmake_minimum_required(VERSION 3.10)
 
-set(PROJECT_NAME "tauri_webview_desktop")
+set(PROJECT_NAME "flutter_webview_tauri_desktop")
 project(${PROJECT_NAME} LANGUAGES CXX)
 
 # This value is used when generating builds using this plugin, so it must
 # not be changed.
-set(PLUGIN_NAME "tauri_webview_desktop_plugin")
+set(PLUGIN_NAME "flutter_webview_tauri_desktop_plugin")
 
 list(APPEND PLUGIN_SOURCES
-  "tauri_webview_desktop_plugin.cc"
+  "flutter_webview_tauri_desktop_plugin.cc"
 )
 
 add_library(${PLUGIN_NAME} SHARED
@@ -50,31 +50,31 @@ endif()
 
 set(RUST_CORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../native")
 set(RUST_TARGET_DIR "${RUST_CORE_DIR}/target")
-set(RUST_CORE_LIB "${RUST_TARGET_DIR}/release/libtauri_webview_core.so")
+set(RUST_CORE_LIB "${RUST_TARGET_DIR}/release/libflutter_webview_tauri_core.so")
 
-add_custom_target(tauri_webview_core_build
+add_custom_target(flutter_webview_tauri_core_build
   COMMAND ${CMAKE_COMMAND} -E env
           "CARGO_TARGET_DIR=${RUST_TARGET_DIR}"
           ${CARGO_EXECUTABLE} build --release
           --manifest-path "${RUST_CORE_DIR}/Cargo.toml"
   WORKING_DIRECTORY "${RUST_CORE_DIR}"
-  COMMENT "Building the tauri_webview Rust/wry core"
+  COMMENT "Building the flutter_webview_tauri Rust/wry core"
   VERBATIM
 )
 
-add_library(tauri_webview_core SHARED IMPORTED)
-set_target_properties(tauri_webview_core PROPERTIES
+add_library(flutter_webview_tauri_core SHARED IMPORTED)
+set_target_properties(flutter_webview_tauri_core PROPERTIES
   IMPORTED_LOCATION "${RUST_CORE_LIB}"
 )
-add_dependencies(${PLUGIN_NAME} tauri_webview_core_build)
-target_link_libraries(${PLUGIN_NAME} PRIVATE tauri_webview_core)
+add_dependencies(${PLUGIN_NAME} flutter_webview_tauri_core_build)
+target_link_libraries(${PLUGIN_NAME} PRIVATE flutter_webview_tauri_core)
 
 set_target_properties(${PLUGIN_NAME} PROPERTIES
   INSTALL_RPATH "$ORIGIN"
   BUILD_RPATH "${RUST_TARGET_DIR}/release"
 )
 
-set(tauri_webview_bundled_libraries
+set(flutter_webview_tauri_bundled_libraries
   "${RUST_CORE_LIB}"
   PARENT_SCOPE
 )

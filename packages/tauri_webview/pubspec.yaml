@@ -1,4 +1,4 @@
-name: tauri_webview
+name: flutter_webview_tauri
 description: >-
   A low-memory Flutter WebView backed by the system engine used by Tauri
   (wry/WebView2/WebKitGTK), plus a Web iframe compatibility layer.
@@ -14,10 +14,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  tauri_webview_platform_interface: ^0.1.0
-  tauri_webview_android: ^0.1.0
-  tauri_webview_desktop: ^0.1.0
-  tauri_webview_web: ^0.1.0
+  flutter_webview_tauri_platform_interface: ^0.1.0
+  flutter_webview_tauri_android: ^0.1.0
+  flutter_webview_tauri_desktop: ^0.1.0
+  flutter_webview_tauri_web: ^0.1.0
 
 dev_dependencies:
   flutter_test:
@@ -28,10 +28,10 @@ flutter:
   plugin:
     platforms:
       android:
-        default_package: tauri_webview_android
+        default_package: flutter_webview_tauri_android
       linux:
-        default_package: tauri_webview_desktop
+        default_package: flutter_webview_tauri_desktop
       windows:
-        default_package: tauri_webview_desktop
+        default_package: flutter_webview_tauri_desktop
       web:
-        default_package: tauri_webview_web
+        default_package: flutter_webview_tauri_web

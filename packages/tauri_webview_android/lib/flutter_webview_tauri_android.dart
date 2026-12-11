@@ -5,9 +5,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:tauri_webview_platform_interface/tauri_webview_platform_interface.dart';
+import 'package:flutter_webview_tauri_platform_interface/flutter_webview_tauri_platform_interface.dart';
 
-/// Android implementation of `tauri_webview`.
+/// Android implementation of `flutter_webview_tauri`.
 ///
 /// Each widget gets a real `android.webkit.WebView` inside a Flutter platform
 /// view using Surface/Hybrid Composition (no texture copy). The renderer

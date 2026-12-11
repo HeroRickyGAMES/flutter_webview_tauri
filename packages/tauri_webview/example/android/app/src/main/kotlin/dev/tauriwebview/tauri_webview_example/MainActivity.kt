@@ -1,4 +1,4 @@
-package dev.tauriwebview.tauri_webview_example
+package dev.tauriwebview.flutter_webview_tauri_example
 
 import io.flutter.embedding.android.FlutterActivity
 

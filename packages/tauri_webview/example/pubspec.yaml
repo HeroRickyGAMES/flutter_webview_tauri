@@ -1,5 +1,5 @@
-name: tauri_webview_example
-description: Demonstrates the tauri_webview low-memory WebView plugin.
+name: flutter_webview_tauri_example
+description: Demonstrates the flutter_webview_tauri low-memory WebView plugin.
 publish_to: 'none'
 version: 0.1.0+1
 
@@ -9,7 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  tauri_webview:
+  flutter_webview_tauri:
     path: ../
 
 dev_dependencies:

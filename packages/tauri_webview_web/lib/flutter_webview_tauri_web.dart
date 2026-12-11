@@ -5,10 +5,10 @@ import 'dart:js_interop_unsafe';
 import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/widgets.dart';
-import 'package:tauri_webview_platform_interface/tauri_webview_platform_interface.dart';
+import 'package:flutter_webview_tauri_platform_interface/flutter_webview_tauri_platform_interface.dart';
 import 'package:web/web.dart' as web;
 
-/// Web implementation of `tauri_webview`.
+/// Web implementation of `flutter_webview_tauri`.
 ///
 /// It keeps the same Dart API as the native implementations but uses an
 /// `<iframe>`. The browser owns the process, so memory is managed by the
@@ -26,7 +26,7 @@ class TauriWebViewWeb extends TauriWebViewPlatform {
   Future<TauriWebViewController> create(
     TauriWebViewCreationParams params,
   ) async {
-    final viewType = 'tauri_webview_iframe_${params.id}_${_counter++}';
+    final viewType = 'flutter_webview_tauri_iframe_${params.id}_${_counter++}';
     final iframe = web.HTMLIFrameElement();
     iframe.style
       ..setProperty('border', 'none')
@@ -201,7 +201,7 @@ class _WebController extends TauriWebViewController {
     if (data == null) {
       return;
     }
-    if (data['__tauri_webview__'] == true) {
+    if (data['__flutter_webview_tauri__'] == true) {
       handleEvent(<String, dynamic>{
         'type': 'message',
         'channel': data['channel']?.toString() ?? '',
@@ -209,7 +209,7 @@ class _WebController extends TauriWebViewController {
       });
       return;
     }
-    if (data['__tauri_webview_console__'] == true) {
+    if (data['__flutter_webview_tauri_console__'] == true) {
       handleEvent(<String, dynamic>{
         'type': 'consoleMessage',
         'message': <String, dynamic>{
@@ -220,7 +220,7 @@ class _WebController extends TauriWebViewController {
       });
       return;
     }
-    if (data['__tauri_webview_nav__'] == true) {
+    if (data['__flutter_webview_tauri_nav__'] == true) {
       handleEvent(<String, dynamic>{
         'type': 'navigationRequest',
         'url': data['url']?.toString() ?? '',
@@ -304,13 +304,13 @@ class _WebController extends TauriWebViewController {
         return _evaluate(javascript);
       case 'setUserAgent':
         debugPrint(
-          'tauri_webview: setUserAgent is not supported by the Web iframe '
+          'flutter_webview_tauri: setUserAgent is not supported by the Web iframe '
           'implementation.',
         );
         return null;
       case 'setJavaScriptEnabled':
         debugPrint(
-          'tauri_webview: setJavaScriptEnabled requires recreating the iframe '
+          'flutter_webview_tauri: setJavaScriptEnabled requires recreating the iframe '
           'on Web.',
         );
         return null;
@@ -334,7 +334,7 @@ class _WebController extends TauriWebViewController {
         final message = args?['message']?.toString() ?? '';
         iframe.contentWindow?.postMessage(
           jsonEncode(<String, dynamic>{
-            '__tauri_webview_host__': true,
+            '__flutter_webview_tauri_host__': true,
             'channel': channel,
             'message': message,
           }).toJS,
@@ -429,7 +429,7 @@ const String webBridgeScript = r'''
   window.tauriWebView = {
     postMessage: function (channel, message) {
       parent.postMessage(JSON.stringify({
-        __tauri_webview__: true,
+        __flutter_webview_tauri__: true,
         channel: channel,
         message: message
       }), '*');
@@ -443,7 +443,7 @@ const String webBridgeScript = r'''
     if (typeof data === 'string') {
       try { data = JSON.parse(data); } catch (e) { return; }
     }
-    if (data && data.__tauri_webview_host__ === true) {
+    if (data && data.__flutter_webview_tauri_host__ === true) {
       for (var i = 0; i < listeners.length; i++) {
         try { listeners[i](data.channel, data.message); } catch (e) {}
       }
@@ -454,7 +454,7 @@ const String webBridgeScript = r'''
     console[level] = function () {
       try {
         parent.postMessage(JSON.stringify({
-          __tauri_webview_console__: true,
+          __flutter_webview_tauri_console__: true,
           level: level,
           message: Array.prototype.map.call(arguments, String).join(' ')
         }), '*');
@@ -470,7 +470,7 @@ const String webBridgeScript = r'''
     if (!href || href.indexOf('javascript:') === 0) { return; }
     event.preventDefault();
     parent.postMessage(JSON.stringify({
-      __tauri_webview_nav__: true,
+      __flutter_webview_tauri_nav__: true,
       url: href
     }), '*');
   }, true);

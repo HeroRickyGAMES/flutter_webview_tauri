@@ -1,9 +1,9 @@
 dependency_overrides:
-  tauri_webview_platform_interface:
+  flutter_webview_tauri_platform_interface:
     path: ../tauri_webview_platform_interface
-  tauri_webview_android:
+  flutter_webview_tauri_android:
     path: ../tauri_webview_android
-  tauri_webview_desktop:
+  flutter_webview_tauri_desktop:
     path: ../tauri_webview_desktop
-  tauri_webview_web:
+  flutter_webview_tauri_web:
     path: ../tauri_webview_web

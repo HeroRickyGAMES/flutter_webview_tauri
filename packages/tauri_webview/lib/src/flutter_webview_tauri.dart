@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:tauri_webview_platform_interface/tauri_webview_platform_interface.dart';
+import 'package:flutter_webview_tauri_platform_interface/flutter_webview_tauri_platform_interface.dart';
 
 /// A low-memory WebView widget backed by the operating-system engine.
 ///
@@ -161,7 +161,7 @@ class _TauriWebViewState extends State<TauriWebView>
         ),
       );
       FlutterError.reportError(
-        FlutterErrorDetails(exception: error, stack: stack, library: 'tauri_webview'),
+        FlutterErrorDetails(exception: error, stack: stack, library: 'flutter_webview_tauri'),
       );
     }
   }

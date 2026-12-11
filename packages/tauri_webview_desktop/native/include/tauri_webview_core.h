@@ -17,7 +17,7 @@ extern "C" {
 ///
 /// `event_json` is a NUL terminated UTF-8 JSON object and is only valid for the
 /// duration of the call. `user_data` is the pointer passed to
-/// `tauri_webview_core_create`.
+/// `flutter_webview_tauri_core_create`.
 typedef void (*TauriWebViewEventCallback)(int64_t id,
                                           const char* event_json,
                                           void* user_data);
@@ -28,8 +28,8 @@ typedef void (*TauriWebViewEventCallback)(int64_t id,
 /// Windows: `parent` must be a `HWND` cast to `void*`.
 ///
 /// Returns 0 on success and -1 on failure. Use
-/// `tauri_webview_core_last_error` to read the error message.
-TAURI_WEBVIEW_EXPORT int32_t tauri_webview_core_create(
+/// `flutter_webview_tauri_core_last_error` to read the error message.
+TAURI_WEBVIEW_EXPORT int32_t flutter_webview_tauri_core_create(
     int64_t id,
     void* parent,
     double x,
@@ -41,7 +41,7 @@ TAURI_WEBVIEW_EXPORT int32_t tauri_webview_core_create(
     void* user_data);
 
 /// Moves and resizes the native overlay. Coordinates are physical pixels.
-TAURI_WEBVIEW_EXPORT int32_t tauri_webview_core_set_bounds(int64_t id,
+TAURI_WEBVIEW_EXPORT int32_t flutter_webview_tauri_core_set_bounds(int64_t id,
                                                            double x,
                                                            double y,
                                                            double width,
@@ -51,32 +51,32 @@ TAURI_WEBVIEW_EXPORT int32_t tauri_webview_core_set_bounds(int64_t id,
 /// Runs a command such as `loadUrl`, `reload` or `evaluateJavascript`.
 ///
 /// Returns 0 on success and -1 on failure.
-TAURI_WEBVIEW_EXPORT int32_t tauri_webview_core_command(int64_t id,
+TAURI_WEBVIEW_EXPORT int32_t flutter_webview_tauri_core_command(int64_t id,
                                                          const char* method,
                                                          const char* args_json);
 
 /// Returns the current URL. Free the result with
-/// `tauri_webview_core_free_string`. Returns NULL when unavailable.
-TAURI_WEBVIEW_EXPORT char* tauri_webview_core_get_url(int64_t id);
+/// `flutter_webview_tauri_core_free_string`. Returns NULL when unavailable.
+TAURI_WEBVIEW_EXPORT char* flutter_webview_tauri_core_get_url(int64_t id);
 
 /// Returns the last known document title. Free with
-/// `tauri_webview_core_free_string`.
-TAURI_WEBVIEW_EXPORT char* tauri_webview_core_get_title(int64_t id);
+/// `flutter_webview_tauri_core_free_string`.
+TAURI_WEBVIEW_EXPORT char* flutter_webview_tauri_core_get_title(int64_t id);
 
-TAURI_WEBVIEW_EXPORT int32_t tauri_webview_core_can_go_back(int64_t id);
-TAURI_WEBVIEW_EXPORT int32_t tauri_webview_core_can_go_forward(int64_t id);
+TAURI_WEBVIEW_EXPORT int32_t flutter_webview_tauri_core_can_go_back(int64_t id);
+TAURI_WEBVIEW_EXPORT int32_t flutter_webview_tauri_core_can_go_forward(int64_t id);
 
 /// Returns the last error emitted by this thread. Do not free.
-TAURI_WEBVIEW_EXPORT const char* tauri_webview_core_last_error(void);
+TAURI_WEBVIEW_EXPORT const char* flutter_webview_tauri_core_last_error(void);
 
 /// Destroys one WebView. Safe to call with an unknown id.
-TAURI_WEBVIEW_EXPORT void tauri_webview_core_destroy(int64_t id);
+TAURI_WEBVIEW_EXPORT void flutter_webview_tauri_core_destroy(int64_t id);
 
 /// Destroys every WebView. Safe to call multiple times.
-TAURI_WEBVIEW_EXPORT void tauri_webview_core_destroy_all(void);
+TAURI_WEBVIEW_EXPORT void flutter_webview_tauri_core_destroy_all(void);
 
 /// Frees a string returned by this library.
-TAURI_WEBVIEW_EXPORT void tauri_webview_core_free_string(char* value);
+TAURI_WEBVIEW_EXPORT void flutter_webview_tauri_core_free_string(char* value);
 
 #if defined(__cplusplus)
 }
