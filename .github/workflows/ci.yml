@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  dart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Install Linux webview deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
+      - name: Test platform interface
+        working-directory: packages/tauri_webview_platform_interface
+        run: flutter test
+      - name: Analyze web
+        working-directory: packages/tauri_webview_web
+        run: flutter analyze
+      - name: Analyze android package
+        working-directory: packages/tauri_webview_android
+        run: flutter analyze
+      - name: Analyze app-facing package
+        working-directory: packages/tauri_webview
+        run: flutter analyze
+      - name: Check Rust core
+        working-directory: packages/tauri_webview_desktop/native
+        run: cargo check

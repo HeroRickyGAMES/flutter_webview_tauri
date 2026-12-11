@@ -1,0 +1,27 @@
+# Misc
+.DS_Store
+.idea/
+.vscode/
+*.iml
+
+# Flutter/Dart
+.dart_tool/
+.packages
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Rust
+**/native/target/
+
+# Android
+**/android/.gradle/
+**/android/local.properties
+**/android/**/GeneratedPluginRegistrant.*
+
+# Local
+/tmp/
+
+# Local pub overrides
+pubspec_overrides.yaml
