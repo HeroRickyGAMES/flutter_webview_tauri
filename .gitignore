@@ -23,5 +23,10 @@ build/
 # Local
 /tmp/
 
-# Local pub overrides
-pubspec_overrides.yaml
+
+
+# Flutter example generated
+**/example/**/flutter/ephemeral/
+**/example/**/flutter/generated_plugin_registrant.*
+**/example/**/flutter/generated_plugins.cmake
+**/example/pubspec.lock

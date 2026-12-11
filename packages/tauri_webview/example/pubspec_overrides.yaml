@@ -1,0 +1,9 @@
+dependency_overrides:
+  tauri_webview_platform_interface:
+    path: ../../tauri_webview_platform_interface
+  tauri_webview_android:
+    path: ../../tauri_webview_android
+  tauri_webview_desktop:
+    path: ../../tauri_webview_desktop
+  tauri_webview_web:
+    path: ../../tauri_webview_web

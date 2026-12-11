@@ -1,0 +1,3 @@
+dependency_overrides:
+  tauri_webview_platform_interface:
+    path: ../tauri_webview_platform_interface
