@@ -107,3 +107,13 @@ flutter run -d linux   # or windows / android / chrome
 ## Status
 
 This project is an early scaffold focused on the low-memory architecture. Platform behavior and API may evolve before a stable release.
+
+## Use case (quando usar)
+
+Use este plugin quando você precisa embutir conteúdo web no Flutter, mas quer controlar consumo de memória:
+
+- Muitas telas/listas com WebView (ou WebViews que ficam fora de tela).
+- Apps que alternam rotas e não podem deixar WebView renderizando em background.
+- Cenários onde você quer pausar (`paused: true`), fazer trim (`trimMemory()`), ou usar modo `low`.
+
+Se você precisa de uma WebView "sempre ativa" e máxima compatibilidade de recursos avançados, use o modo `performance`/ajuste os settings.
