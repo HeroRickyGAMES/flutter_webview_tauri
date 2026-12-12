@@ -1,3 +1,15 @@
+## 0.1.6
+
+- Corrige a janela preta no Linux quando o runner ja cria um `GtkOverlay`:
+  o plugin reusa o overlay existente em vez de reparentar o `FlView` ja
+  realizado. Reparentar destruia a `GdkWindow`/superficie GL e o primeiro
+  frame do Flutter falhava (`Could not determine GL version` /
+  `Failed to create platform view rendering surface`).
+- Inicializa o GTK via `gtk::init()` no core Rust antes de criar o
+  `WebContext` do wry. O runner do Flutter inicializa o GTK pela API C, entao
+  o gtk-rs achava que o GTK nao estava inicializado e abortava com
+  `GTK has not been initialized. Call gtk::init first.`
+
 ## 0.1.5
 
 - Corrige o build Windows com warnings tratados como erro (`/WX`):
