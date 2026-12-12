@@ -230,12 +230,22 @@ GtkFixed* EnsureOverlay(FlPluginRegistrar* registrar) {
     return nullptr;
   }
 
-  GtkWidget* overlay = gtk_overlay_new();
   GtkWidget* fixed = gtk_fixed_new();
   gtk_widget_set_hexpand(fixed, TRUE);
   gtk_widget_set_vexpand(fixed, TRUE);
   gtk_widget_set_can_focus(fixed, FALSE);
 
+  // Se o runner ja colocou o FlView dentro de um GtkOverlay (recomendado),
+  // apenas adiciona a camada transparente. Reparentar um FlView ja realizado
+  // destroi a GdkWindow/superficie GL dele e faz o primeiro frame do Flutter
+  // falhar (janela preta). O runner deste app ja cria esse GtkOverlay.
+  if (GTK_IS_OVERLAY(current_parent)) {
+    gtk_overlay_add_overlay(GTK_OVERLAY(current_parent), fixed);
+    gtk_widget_show(fixed);
+    return GTK_FIXED(fixed);
+  }
+
+  GtkWidget* overlay = gtk_overlay_new();
   g_object_ref(view_widget);
   gtk_container_remove(GTK_CONTAINER(current_parent), view_widget);
   gtk_container_add(GTK_CONTAINER(overlay), view_widget);
@@ -370,8 +380,13 @@ void tauri_webview_desktop_plugin_register_with_registrar(
   plugin->channel = fl_method_channel_new(
       fl_plugin_registrar_get_messenger(registrar), kChannelName,
       FL_METHOD_CODEC(codec));
-  fl_method_channel_set_method_call_handler(plugin->channel, MethodCallHandler,
-                                            plugin, nullptr);
+  // O canal precisa segurar uma referencia do plugin. Sem o par
+  // g_object_ref/g_object_unref, o g_object_unref abaixo finalizava o objeto
+  // e o handler passava a ler memoria liberada: o metodo create falhava com
+  // "The GTK overlay is not available." (ou usava lixo e chegava ao core
+  // Rust, que abortava). Mesmo padrao dos plugins oficiais do Flutter.
+  fl_method_channel_set_method_call_handler(
+      plugin->channel, MethodCallHandler, g_object_ref(plugin), g_object_unref);
 
   g_object_unref(plugin);
 }

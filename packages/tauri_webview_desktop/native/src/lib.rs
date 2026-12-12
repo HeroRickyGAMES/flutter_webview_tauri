@@ -511,6 +511,18 @@ fn create_view(
     };
     let data_directory = settings.data_directory.clone().map(PathBuf::from);
 
+    #[cfg(target_os = "linux")]
+    {
+        // O runner do Flutter inicializa o GTK pela API C (GtkApplication),
+        // entao o gtk-rs nao sabe que o GTK ja esta inicializado. O
+        // WebContext::new do wry chama ApplicationInfo::new(), que dispara
+        // "GTK has not been initialized. Call gtk::init first." e aborta o
+        // app. Chamar init aqui e no-op quando o GTK ja esta inicializado.
+        if !gtk::is_initialized() {
+            gtk::init().map_err(|error| format!("Could not initialize GTK: {error}"))?;
+        }
+    }
+
     let webview = CONTEXT.with(|slot| {
         let mut slot = slot.borrow_mut();
         let context = slot.get_or_insert_with(|| WebContext::new(data_directory));
