@@ -48,7 +48,11 @@ if(NOT CARGO_EXECUTABLE)
 endif()
 
 set(RUST_CORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../native")
-set(RUST_TARGET_DIR "${RUST_CORE_DIR}/target")
+get_filename_component(RUST_CORE_DIR "${RUST_CORE_DIR}" REALPATH)
+# Build the Rust core inside the CMake build tree instead of the plugin source
+# directory: keeps the package read-only and avoids very long paths on Windows
+# (MSVC's linker rejects the auto-generated .natvis path above MAX_PATH).
+set(RUST_TARGET_DIR "${CMAKE_BINARY_DIR}/rust_core")
 set(RUST_CORE_DLL "${RUST_TARGET_DIR}/release/flutter_webview_tauri_core.dll")
 set(RUST_CORE_IMPLIB "${RUST_TARGET_DIR}/release/flutter_webview_tauri_core.dll.lib")
 
@@ -57,6 +61,7 @@ add_custom_target(flutter_webview_tauri_core_build
           "CARGO_TARGET_DIR=${RUST_TARGET_DIR}"
           ${CARGO_EXECUTABLE} build --release
           --manifest-path "${RUST_CORE_DIR}/Cargo.toml"
+  BYPRODUCTS "${RUST_CORE_DLL}" "${RUST_CORE_IMPLIB}"
   WORKING_DIRECTORY "${RUST_CORE_DIR}"
   COMMENT "Building the flutter_webview_tauri Rust/wry core"
   VERBATIM
