@@ -1,5 +1,5 @@
-#ifndef FLUTTER_PLUGIN_TAURI_WEBVIEW_DESKTOP_PLUGIN_H_
-#define FLUTTER_PLUGIN_TAURI_WEBVIEW_DESKTOP_PLUGIN_H_
+#ifndef TAURI_WEBVIEW_DESKTOP_PLUGIN_H_
+#define TAURI_WEBVIEW_DESKTOP_PLUGIN_H_
 
 #include <flutter_linux/flutter_linux.h>
 
@@ -16,12 +16,11 @@ typedef struct {
   GObjectClass parent_class;
 } TauriWebviewDesktopPluginClass;
 
-FLUTTER_PLUGIN_EXPORT GType flutter_webview_tauri_desktop_plugin_get_type();
+FLUTTER_PLUGIN_EXPORT GType tauri_webview_desktop_plugin_get_type(void);
 
-FLUTTER_PLUGIN_EXPORT void
-flutter_webview_tauri_desktop_plugin_register_with_registrar(
+FLUTTER_PLUGIN_EXPORT void tauri_webview_desktop_plugin_register_with_registrar(
     FlPluginRegistrar* registrar);
 
 G_END_DECLS
 
-#endif  // FLUTTER_PLUGIN_TAURI_WEBVIEW_DESKTOP_PLUGIN_H_
+#endif  // TAURI_WEBVIEW_DESKTOP_PLUGIN_H_

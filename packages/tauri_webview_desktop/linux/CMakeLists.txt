@@ -74,7 +74,7 @@ set_target_properties(${PLUGIN_NAME} PROPERTIES
   BUILD_RPATH "${RUST_TARGET_DIR}/release"
 )
 
-set(flutter_webview_tauri_bundled_libraries
+set(flutter_webview_tauri_desktop_bundled_libraries
   "${RUST_CORE_LIB}"
   PARENT_SCOPE
 )
