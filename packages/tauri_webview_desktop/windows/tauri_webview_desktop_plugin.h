@@ -19,12 +19,12 @@ class TauriWebviewDesktopPlugin : public flutter::Plugin {
   TauriWebviewDesktopPlugin& operator=(const TauriWebviewDesktopPlugin&) =
       delete;
 
-  ~TauriWebviewDesktopPlugin() override;
-
- private:
   explicit TauriWebviewDesktopPlugin(
       flutter::PluginRegistrarWindows* registrar);
 
+  ~TauriWebviewDesktopPlugin() override;
+
+ private:
   void HandleMethodCall(
       const flutter::MethodCall<flutter::EncodableValue>& method_call,
       std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);

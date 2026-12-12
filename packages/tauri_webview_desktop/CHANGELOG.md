@@ -1,3 +1,11 @@
+## 0.1.5
+
+- Corrige o build Windows com warnings tratados como erro (`/WX`):
+  - `C4456`: renomeia a variavel `integer` do ramo `int64_t` em
+    `AppendJsonValue`, que ocultava a do ramo `int32_t`.
+  - `C2248`: torna publico o construtor de `TauriWebviewDesktopPlugin`, usado
+    por `std::make_unique` em `RegisterWithRegistrar`.
+
 ## 0.1.4
 
 - Renomeia o header publico do core Rust para `flutter_webview_tauri_core.h`,
