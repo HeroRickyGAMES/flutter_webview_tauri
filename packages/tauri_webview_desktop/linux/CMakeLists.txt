@@ -11,7 +11,7 @@ project(${PROJECT_NAME} LANGUAGES CXX)
 set(PLUGIN_NAME "flutter_webview_tauri_desktop_plugin")
 
 list(APPEND PLUGIN_SOURCES
-  "flutter_webview_tauri_desktop_plugin.cc"
+  "tauri_webview_desktop_plugin.cc"
 )
 
 add_library(${PLUGIN_NAME} SHARED

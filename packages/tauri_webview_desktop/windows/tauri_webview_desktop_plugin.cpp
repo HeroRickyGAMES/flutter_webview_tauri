@@ -1,4 +1,4 @@
-#include "flutter_webview_tauri_desktop_plugin.h"
+#include "tauri_webview_desktop_plugin.h"
 
 #include <flutter/plugin_registrar_windows.h>
 #include <windows.h>
