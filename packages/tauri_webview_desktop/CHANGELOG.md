@@ -1,3 +1,11 @@
+## 0.1.2
+
+- Corrige os nomes dos arquivos-fonte no `CMakeLists.txt` de Linux e Windows,
+  que ainda referenciavam os nomes antigos (`flutter_webview_tauri_desktop_*`)
+  e quebravam o build nativo com "Cannot find source file".
+- Corrige os `#include` internos do Windows para apontar para
+  `tauri_webview_desktop_plugin.h`, o nome real no pacote.
+
 ## 0.1.1
 
 - Corrige o build do plugin desktop:

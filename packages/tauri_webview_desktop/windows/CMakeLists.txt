@@ -12,13 +12,13 @@ cmake_policy(VERSION 3.14...3.25)
 set(PLUGIN_NAME "flutter_webview_tauri_desktop_plugin")
 
 list(APPEND PLUGIN_SOURCES
-  "flutter_webview_tauri_desktop_plugin.cpp"
-  "flutter_webview_tauri_desktop_plugin.h"
+  "tauri_webview_desktop_plugin.cpp"
+  "tauri_webview_desktop_plugin.h"
 )
 
 add_library(${PLUGIN_NAME} SHARED
   "include/flutter_webview_tauri_desktop/tauri_webview_desktop_plugin_c_api.h"
-  "flutter_webview_tauri_desktop_plugin_c_api.cpp"
+  "tauri_webview_desktop_plugin_c_api.cpp"
   ${PLUGIN_SOURCES}
 )
 
