@@ -1,3 +1,13 @@
+## 0.1.3
+
+- Build nativo mais robusto:
+  - O core Rust/wry agora e compilado em `${CMAKE_BINARY_DIR}/rust_core`, fora do
+    diretorio do pacote, e declarado como `BYPRODUCTS` do target customizado.
+    Isso corrige o `ninja: error ... missing and no known rule to make it` no
+    Linux e evita estourar `MAX_PATH` no link do Windows (erro `LNK1104` ao
+    abrir o `.natvis` gerado pelo rustc).
+  - `RUST_CORE_DIR` e canonicalizado com `REALPATH` antes de chamar o Cargo.
+
 ## 0.1.2
 
 - Corrige os nomes dos arquivos-fonte no `CMakeLists.txt` de Linux e Windows,
