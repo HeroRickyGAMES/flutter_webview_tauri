@@ -1,4 +1,4 @@
-#include "include/flutter_webview_tauri_desktop/flutter_webview_tauri_desktop_plugin.h"
+#include "include/flutter_webview_tauri_desktop/tauri_webview_desktop_plugin.h"
 
 #include <flutter_linux/flutter_linux.h>
 #include <gtk/gtk.h>
@@ -11,7 +11,7 @@
 
 #define TAURI_WEBVIEW_DESKTOP_PLUGIN(obj)                                  \
   (G_TYPE_CHECK_INSTANCE_CAST((obj),                                       \
-                              flutter_webview_tauri_desktop_plugin_get_type(),     \
+                              tauri_webview_desktop_plugin_get_type(),     \
                               TauriWebviewDesktopPlugin))
 
 struct _TauriWebviewDesktopPlugin {
@@ -21,7 +21,7 @@ struct _TauriWebviewDesktopPlugin {
 };
 
 G_DEFINE_TYPE(TauriWebviewDesktopPlugin,
-              flutter_webview_tauri_desktop_plugin,
+              tauri_webview_desktop_plugin,
               g_object_get_type())
 
 namespace {
@@ -337,29 +337,29 @@ void MethodCallHandler(FlMethodChannel* channel,
   RespondSuccess(method_call);
 }
 
-void flutter_webview_tauri_desktop_plugin_dispose(GObject* object) {
+}  // namespace
+
+void tauri_webview_desktop_plugin_dispose(GObject* object) {
   auto* self = TAURI_WEBVIEW_DESKTOP_PLUGIN(object);
   g_clear_object(&self->channel);
   self->overlay = nullptr;
-  G_OBJECT_CLASS(flutter_webview_tauri_desktop_plugin_parent_class)->dispose(object);
+  G_OBJECT_CLASS(tauri_webview_desktop_plugin_parent_class)->dispose(object);
 }
 
-void flutter_webview_tauri_desktop_plugin_class_init(
+void tauri_webview_desktop_plugin_class_init(
     TauriWebviewDesktopPluginClass* klass) {
-  G_OBJECT_CLASS(klass)->dispose = flutter_webview_tauri_desktop_plugin_dispose;
+  G_OBJECT_CLASS(klass)->dispose = tauri_webview_desktop_plugin_dispose;
 }
 
-void flutter_webview_tauri_desktop_plugin_init(TauriWebviewDesktopPlugin* self) {
+void tauri_webview_desktop_plugin_init(TauriWebviewDesktopPlugin* self) {
   self->channel = nullptr;
   self->overlay = nullptr;
 }
 
-}  // namespace
-
-void flutter_webview_tauri_desktop_plugin_register_with_registrar(
+void tauri_webview_desktop_plugin_register_with_registrar(
     FlPluginRegistrar* registrar) {
   auto* plugin = TAURI_WEBVIEW_DESKTOP_PLUGIN(
-      g_object_new(flutter_webview_tauri_desktop_plugin_get_type(), nullptr));
+      g_object_new(tauri_webview_desktop_plugin_get_type(), nullptr));
 
   plugin->overlay = EnsureOverlay(registrar);
   if (plugin->overlay == nullptr) {

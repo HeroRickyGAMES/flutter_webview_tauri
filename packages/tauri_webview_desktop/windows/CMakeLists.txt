@@ -17,7 +17,7 @@ list(APPEND PLUGIN_SOURCES
 )
 
 add_library(${PLUGIN_NAME} SHARED
-  "include/flutter_webview_tauri_desktop/flutter_webview_tauri_desktop_plugin_c_api.h"
+  "include/flutter_webview_tauri_desktop/tauri_webview_desktop_plugin_c_api.h"
   "flutter_webview_tauri_desktop_plugin_c_api.cpp"
   ${PLUGIN_SOURCES}
 )
@@ -84,7 +84,7 @@ endif()
 set(WEBVIEW2_DLL
   "${CMAKE_CURRENT_SOURCE_DIR}/webview2/${WEBVIEW2_ARCH}/WebView2Loader.dll")
 
-set(flutter_webview_tauri_bundled_libraries
+set(flutter_webview_tauri_desktop_bundled_libraries
   "${RUST_CORE_DLL}"
   "${WEBVIEW2_DLL}"
   PARENT_SCOPE
