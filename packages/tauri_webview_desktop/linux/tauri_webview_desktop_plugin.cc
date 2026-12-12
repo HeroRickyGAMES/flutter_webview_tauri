@@ -235,13 +235,24 @@ GtkFixed* EnsureOverlay(FlPluginRegistrar* registrar) {
   gtk_widget_set_vexpand(fixed, TRUE);
   gtk_widget_set_can_focus(fixed, FALSE);
 
+  // O GtkOverlay cria uma GdkWindow de entrada para o filho de overlay
+  // cobrindo toda a area do FlView. Sem pass-through essa janela intercepta
+  // todo o mouse e os cliques nunca chegam ao Flutter (o app inteiro fica
+  // sem resposta a cliques). Com pass-through, eventos fora do WebView vao
+  // para o FlView; o WebView continua recebendo os seus pela propria
+  // GdkWindow, que e uma subjanela da janela pass-through.
+  auto add_overlay = [fixed](GtkOverlay* overlay) {
+    gtk_overlay_add_overlay(overlay, fixed);
+    gtk_overlay_set_overlay_pass_through(overlay, fixed, TRUE);
+    gtk_widget_show(fixed);
+  };
+
   // Se o runner ja colocou o FlView dentro de um GtkOverlay (recomendado),
   // apenas adiciona a camada transparente. Reparentar um FlView ja realizado
   // destroi a GdkWindow/superficie GL dele e faz o primeiro frame do Flutter
   // falhar (janela preta). O runner deste app ja cria esse GtkOverlay.
   if (GTK_IS_OVERLAY(current_parent)) {
-    gtk_overlay_add_overlay(GTK_OVERLAY(current_parent), fixed);
-    gtk_widget_show(fixed);
+    add_overlay(GTK_OVERLAY(current_parent));
     return GTK_FIXED(fixed);
   }
 
@@ -250,7 +261,7 @@ GtkFixed* EnsureOverlay(FlPluginRegistrar* registrar) {
   gtk_container_remove(GTK_CONTAINER(current_parent), view_widget);
   gtk_container_add(GTK_CONTAINER(overlay), view_widget);
   gtk_container_add(GTK_CONTAINER(current_parent), overlay);
-  gtk_overlay_add_overlay(GTK_OVERLAY(overlay), fixed);
+  add_overlay(GTK_OVERLAY(overlay));
   gtk_widget_show_all(overlay);
   g_object_unref(view_widget);
 
