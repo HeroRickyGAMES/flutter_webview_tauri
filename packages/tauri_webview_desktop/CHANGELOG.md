@@ -1,3 +1,13 @@
+## 0.1.7
+
+- Corrige o app inteiro ficar sem cliques do mouse no Linux depois de reusar
+  o `GtkOverlay` do runner: o `GtkFixed` adicionado como filho de overlay
+  ganha uma `GdkWindow` de entrada que cobre o `FlView` e intercepta todos os
+  eventos. O filho agora e marcado com
+  `gtk_overlay_set_overlay_pass_through(..., TRUE)`. Cliques fora do WebView
+  voltam ao Flutter e o WebView continua recebendo os seus pela propria
+  subjanela.
+
 ## 0.1.6
 
 - Corrige o uso de memoria liberada no registro do plugin no Linux: o canal
