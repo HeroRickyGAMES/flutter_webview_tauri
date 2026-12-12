@@ -98,8 +98,8 @@ void AppendJsonValue(std::string* out, const flutter::EncodableValue& value) {
     out->append(*boolean ? "true" : "false");
   } else if (const auto* integer = std::get_if<int32_t>(&value)) {
     out->append(std::to_string(*integer));
-  } else if (const auto* integer = std::get_if<int64_t>(&value)) {
-    out->append(std::to_string(*integer));
+  } else if (const auto* integer64 = std::get_if<int64_t>(&value)) {
+    out->append(std::to_string(*integer64));
   } else if (const auto* number = std::get_if<double>(&value)) {
     char buffer[64];
     std::snprintf(buffer, sizeof(buffer), "%.17g", *number);
