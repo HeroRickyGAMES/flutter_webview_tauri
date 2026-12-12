@@ -2,7 +2,7 @@ name: flutter_webview_tauri_desktop
 description: >-
   Linux (WebKitGTK) and Windows (WebView2) implementation of flutter_webview_tauri,
   powered by wry, the WebView engine used by Tauri.
-version: 0.1.3
+version: 0.1.4
 homepage: https://github.com/HeroRickyGAMES/flutter_webview_tauri
 repository: https://github.com/HeroRickyGAMES/flutter_webview_tauri
 issue_tracker: https://github.com/HeroRickyGAMES/flutter_webview_tauri/issues

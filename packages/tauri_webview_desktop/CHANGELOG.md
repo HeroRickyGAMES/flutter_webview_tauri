@@ -1,3 +1,10 @@
+## 0.1.4
+
+- Renomeia o header publico do core Rust para `flutter_webview_tauri_core.h`,
+  que e o nome incluido pelos fontes C++/C de Linux e Windows. Corrige o
+  `fatal error: 'flutter_webview_tauri_core.h' file not found` nos builds
+  nativos.
+
 ## 0.1.3
 
 - Build nativo mais robusto:
