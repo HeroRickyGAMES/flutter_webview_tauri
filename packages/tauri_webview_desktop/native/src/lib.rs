@@ -73,6 +73,9 @@ struct ViewEntry {
     title: Arc<Mutex<String>>,
     memory_mode: String,
     cache_enabled: bool,
+    /// O Flutter desenha os frames do WebView como imagem; a janela nativa
+    /// precisa continuar visível para o WebKit seguir renderizando.
+    snapshot_mode: bool,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -88,6 +91,8 @@ struct Settings {
     background_color: Option<i64>,
     intercept_navigation: Option<bool>,
     cache_enabled: Option<bool>,
+    /// Flags específicas de implementação (ex.: renderMode=snapshot).
+    extra: Option<HashMap<String, String>>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -204,11 +209,14 @@ fn args_str<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
 }
 
 fn apply_visibility(entry: &ViewEntry) {
-    let (visible, paused) = {
+    let (overlay_visible, paused) = {
         let state = entry.state.lock().unwrap_or_else(|error| error.into_inner());
         (state.overlay_visible, state.paused)
     };
-    let visible = visible && !paused;
+    // No modo snapshot a janela nativa fica atrás do Flutter e precisa
+    // continuar mapeada: escondê-la faria o WebKit parar de renderizar e o
+    // Dart ficaria sem frames para desenhar.
+    let visible = entry.snapshot_mode || (overlay_visible && !paused);
     let _ = entry.webview.set_visible(visible);
 
     #[cfg(target_os = "windows")]
@@ -230,6 +238,96 @@ fn apply_visibility(entry: &ViewEntry) {
             let _ = entry.webview.set_visible(false);
         }
     }
+}
+
+/// Codifica bytes em base64 padrão, sem dependência externa.
+#[cfg(target_os = "linux")]
+fn base64_encode(input: &[u8]) -> String {
+    const TABLE: &[u8; 64] =
+        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
+    for chunk in input.chunks(3) {
+        let b0 = chunk[0] as u32;
+        let b1 = *chunk.get(1).unwrap_or(&0) as u32;
+        let b2 = *chunk.get(2).unwrap_or(&0) as u32;
+        let triple = (b0 << 16) | (b1 << 8) | b2;
+        out.push(TABLE[((triple >> 18) & 0x3f) as usize] as char);
+        out.push(TABLE[((triple >> 12) & 0x3f) as usize] as char);
+        out.push(if chunk.len() > 1 {
+            TABLE[((triple >> 6) & 0x3f) as usize] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            TABLE[(triple & 0x3f) as usize] as char
+        } else {
+            '='
+        });
+    }
+    out
+}
+
+/// Espelha o WebView para o Flutter enviando frames como imagem.
+///
+/// A janela nativa do WebView fica atrás da superfície do Flutter (o GTK
+/// levanta o FlView quando a janela recebe foco), então ela não serve como
+/// camada visível. Aqui o WebView continua rodando (o vídeo toca) e cada frame
+/// renderizado é enviado por evento ao Dart, que desenha a imagem dentro da
+/// árvore do Flutter. Funciona igual em Wayland e X11, não depende da ordem
+/// das janelas nativas e permite renderizar em resolução maior que a exibida.
+#[cfg(target_os = "linux")]
+fn start_snapshot_stream(webview: &WebView, callback: CallbackCtx, fps: u32) {
+    use gtk::prelude::*;
+    use webkit2gtk::{SnapshotOptions, SnapshotRegion, WebViewExt};
+    use wry::WebViewExtUnix;
+
+    let weak = webview.webview().downgrade();
+    let in_flight = std::rc::Rc::new(std::cell::Cell::new(false));
+    let interval = std::time::Duration::from_millis((1000 / fps.clamp(1, 30)) as u64);
+
+    gtk::glib::timeout_add_local(interval, move || {
+        let Some(native) = weak.upgrade() else {
+            return gtk::glib::ControlFlow::Break;
+        };
+        if in_flight.get() {
+            return gtk::glib::ControlFlow::Continue;
+        }
+        in_flight.set(true);
+        let in_flight = in_flight.clone();
+        native.snapshot(
+            SnapshotRegion::Visible,
+            SnapshotOptions::empty(),
+            None::<&gtk::gio::Cancellable>,
+            move |result| {
+                in_flight.set(false);
+                let Ok(surface) = result else { return };
+                let Ok(image) = gtk::cairo::ImageSurface::try_from(surface) else {
+                    return;
+                };
+                let (width, height) = (image.width(), image.height());
+                let cell = std::cell::RefCell::new(Vec::new());
+                let _ = image.with_data(|data| {
+                    let mut rgba = Vec::with_capacity(data.len());
+                    for pixel in data.chunks_exact(4) {
+                        // Cairo ARGB32 (BGRA no little-endian) -> RGBA.
+                        rgba.extend_from_slice(&[pixel[2], pixel[1], pixel[0], 255]);
+                    }
+                    *cell.borrow_mut() = rgba;
+                });
+                let rgba = cell.into_inner();
+                if rgba.is_empty() {
+                    return;
+                }
+                callback.emit(json!({
+                    "type": "frame",
+                    "width": width,
+                    "height": height,
+                    "data": base64_encode(&rgba),
+                }));
+            },
+        );
+        gtk::glib::ControlFlow::Continue
+    });
 }
 
 #[cfg(target_os = "linux")]
@@ -643,6 +741,29 @@ fn create_view(
     #[cfg(target_os = "windows")]
     tune_windows(&webview, &memory_mode, false);
 
+    let extra = settings.extra.clone().unwrap_or_default();
+    let snapshot_mode = cfg!(target_os = "linux")
+        && extra
+            .get("renderMode")
+            .map(|mode| mode == "snapshot")
+            .unwrap_or(false);
+
+    #[cfg(target_os = "linux")]
+    if snapshot_mode {
+        // A janela nativa continua mapeada (o WebKit precisa dela para
+        // renderizar), mas fica totalmente transparente: quem o usuário vê é
+        // a imagem desenhada pelo Flutter. Sem isso, quando o GTK a coloca
+        // acima do FlView, ela aparece cortada/desenquadrada por cima da barra.
+        use gtk::prelude::WidgetExt;
+        use wry::WebViewExtUnix;
+        webview.webview().set_opacity(0.0);
+        let fps = extra
+            .get("snapshotFps")
+            .and_then(|value| value.parse::<u32>().ok())
+            .unwrap_or(12);
+        start_snapshot_stream(&webview, callback_ctx, fps);
+    }
+
     Ok(ViewEntry {
         webview,
         callback: callback_ctx,
@@ -650,6 +771,7 @@ fn create_view(
         title,
         memory_mode,
         cache_enabled,
+        snapshot_mode,
     })
 }
 
