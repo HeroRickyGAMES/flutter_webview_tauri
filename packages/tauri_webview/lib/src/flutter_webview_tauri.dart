@@ -186,7 +186,15 @@ class _TauriWebViewState extends State<TauriWebView>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final paused = state != AppLifecycleState.resumed;
+    // Só pausa quando o app sai de cena de verdade (hidden/detached).
+    // `inactive` NÃO pode pausar: no desktop Linux (Wayland) o embedder
+    // emite inactive na abertura/janela sem foco e o resumed pode nunca
+    // chegar — a view ficava escondida para sempre (set_visible(false)
+    // no nativo) mesmo carregando a página normalmente: player em branco
+    // no Linux/Wayland, funcionando em X11.
+    final paused =
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached;
     if (paused == _appPaused) {
       return;
     }

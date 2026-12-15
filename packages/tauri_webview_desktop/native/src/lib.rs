@@ -43,6 +43,10 @@ struct ViewState {
     last_url: String,
     overlay_visible: bool,
     paused: bool,
+    /// Retângulo físico (x, y, w, h) pedido pelo Dart. No Linux/Wayland o
+    /// GtkFixed pai pode realocar o filho com origem deslocada (overlay);
+    /// o handler de size_allocate usa isto para impor a allocation certa.
+    desired_bounds: Option<(f64, f64, f64, f64)>,
 }
 
 impl ViewState {
@@ -230,12 +234,27 @@ fn apply_visibility(entry: &ViewEntry) {
 
 #[cfg(target_os = "linux")]
 fn tune_linux(webview: &WebView, memory_mode: &str, cache_enabled: bool) {
+    use gtk::prelude::WidgetExt;
     use webkit2gtk::{CacheModel, ProcessModel, SettingsExt, WebContextExt, WebViewExt};
     use wry::WebViewExtUnix;
 
     let native = webview.webview();
-    if let Some(settings) = native.settings() {
+    // Força um novo ciclo de alocação do GtkFixed pai: sem isso, em
+    // Wayland o filho pode permanecer com allocation 0x0 (foi o que o
+    // bounds() logo após a criação reportou) e nunca pintar.
+    if let Some(parent) = native.parent() {
+        parent.queue_resize();
+    }
+    if let Some(settings) = WebViewExt::settings(&native) {
         settings.set_enable_page_cache(cache_enabled);
+        // Wayland: com hardware acceleration o WebKitGTK tenta apresentar
+        // via dmabuf/EGL e, em GPUs hibridas (Intel+NVIDIA), a superficie
+        // fica preta mesmo com allocation/visibilidade corretas — a pagina
+        // carrega mas nada pinta. Software rendering pinta em qualquer
+        // compositor; o custo e CPU, aceitavel para o player embutido.
+        settings.set_hardware_acceleration_policy(
+            webkit2gtk::HardwareAccelerationPolicy::Never,
+        );
     }
     if memory_mode == "low" {
         if let Some(context) = native.context() {
@@ -523,6 +542,13 @@ fn create_view(
         }
     }
 
+    // Linux/Wayland: sem o renderer dmabuf o WebKitGTK usa o caminho de
+    // compositing compativel com qualquer compositor/GPU. Precisa estar
+    // no ambiente antes do primeiro WebView (o WebProcess herda o env do
+    // processo UI na criacao). Ver tune_linux (hardware acceleration).
+    #[cfg(target_os = "linux")]
+    std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+
     let webview = CONTEXT.with(|slot| {
         let mut slot = slot.borrow_mut();
         let context = slot.get_or_insert_with(|| WebContext::new(data_directory));
@@ -577,6 +603,43 @@ fn create_view(
 
     #[cfg(target_os = "linux")]
     tune_linux(&webview, &memory_mode, cache_enabled);
+    // Linux/Wayland: o GtkFixed pai (filho do GtkOverlay) pode realocar o
+    // WebView com origem deslocada ou tamanho 0x0 — a pagina carrega, mas
+    // nada pinta. Impomos a allocation desejada (retangulo fisico do Dart
+    // convertido para logico) sempre que o container alocar diferente.
+    #[cfg(target_os = "linux")]
+    {
+        use gtk::prelude::WidgetExt;
+        use wry::WebViewExtUnix;
+        {
+            let mut st = state.lock().unwrap_or_else(|error| error.into_inner());
+            st.desired_bounds = Some((x, y, width, height));
+        }
+        let native = webview.webview();
+        let st = state.clone();
+        native.connect_size_allocate(move |w, alloc| {
+            let desired = {
+                let s = st.lock().unwrap_or_else(|error| error.into_inner());
+                s.desired_bounds
+            };
+            if let Some((dx, dy, dw, dh)) = desired {
+                let scale = w.scale_factor() as f64;
+                let (lx, ly, lw, lh) = (
+                    (dx / scale) as i32,
+                    (dy / scale) as i32,
+                    (dw / scale) as i32,
+                    (dh / scale) as i32,
+                );
+                if alloc.x() != lx || alloc.y() != ly || alloc.width() != lw || alloc.height() != lh {
+                    let correction = gtk::Allocation::new(lx, ly, lw, lh);
+                    let wc = w.clone();
+                    gtk::glib::source::idle_add_local_once(move || {
+                        wc.size_allocate(&correction);
+                    });
+                }
+            }
+        });
+    }
     #[cfg(target_os = "windows")]
     tune_windows(&webview, &memory_mode, false);
 
@@ -664,6 +727,14 @@ pub extern "C" fn flutter_webview_tauri_core_set_bounds(
             if let Err(error) = entry.webview.set_bounds(rect) {
                 set_last_error(format!("Could not resize the WebView: {error}"));
                 return -1;
+            }
+            // Registra o retângulo desejado: o handler de size_allocate
+            // (create_view) impõe esta allocation no Linux/Wayland.
+            #[cfg(target_os = "linux")]
+            {
+                let mut state =
+                    entry.state.lock().unwrap_or_else(|error| error.into_inner());
+                state.desired_bounds = Some((x, y, width, height));
             }
             apply_visibility(entry);
             0
