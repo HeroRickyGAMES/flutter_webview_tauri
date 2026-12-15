@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -103,6 +104,41 @@ class _DesktopController extends TauriWebViewController {
   bool _attached = false;
   Rect? _lastRect;
   bool? _lastVisible;
+
+  /// Último frame renderizado pelo WebKit quando `renderMode=snapshot`.
+  /// O host desenha esta imagem dentro da árvore do Flutter em vez de
+  /// depender da janela nativa sobreposta.
+  final ValueNotifier<ui.Image?> frame = ValueNotifier<ui.Image?>(null);
+
+  @override
+  void handleEvent(Map<String, dynamic> event) {
+    if (event['type'] == 'frame') {
+      final width = (event['width'] as num?)?.toInt() ?? 0;
+      final height = (event['height'] as num?)?.toInt() ?? 0;
+      final data = event['data'];
+      if (width <= 0 || height <= 0 || data is! String) {
+        return;
+      }
+      final bytes = base64Decode(data);
+      ui.decodeImageFromPixels(
+        bytes,
+        width,
+        height,
+        ui.PixelFormat.rgba8888,
+        (image) {
+          if (isDisposed) {
+            image.dispose();
+            return;
+          }
+          final previous = frame.value;
+          frame.value = image;
+          previous?.dispose();
+        },
+      );
+      return;
+    }
+    super.handleEvent(event);
+  }
 
   @override
   Future<Object?> sendCommand(
@@ -211,6 +247,9 @@ class _DesktopController extends TauriWebViewController {
       }
     }
     TauriWebViewDesktop._controllers.remove(viewId);
+    frame.value?.dispose();
+    frame.value = null;
+    frame.dispose();
   }
 }
 
@@ -226,6 +265,20 @@ class _DesktopWebViewHost extends StatefulWidget {
 class _DesktopWebViewHostState extends State<_DesktopWebViewHost>
     with WidgetsBindingObserver {
   Rect? _logicalRect;
+
+  /// No Linux o WebView pode ser espelhado para o Flutter como imagem
+  /// (`renderMode=snapshot` no `extra`), em vez de depender da janela nativa
+  /// sobreposta — que o GTK esconde atrás da superfície do Flutter quando a
+  /// janela ganha foco (issue #104).
+  bool get _snapshotMode =>
+      defaultTargetPlatform == TargetPlatform.linux &&
+      widget.controller.params.settings.extra['renderMode'] == 'snapshot';
+
+  double get _snapshotScale =>
+      double.tryParse(
+        widget.controller.params.settings.extra['snapshotScale'] ?? '',
+      ) ??
+      1.0;
 
   @override
   void initState() {
@@ -259,11 +312,14 @@ class _DesktopWebViewHostState extends State<_DesktopWebViewHost>
     }
     final media = MediaQuery.maybeOf(context);
     final ratio = media?.devicePixelRatio ?? 1.0;
+    // No modo snapshot o WebView nativo pode renderizar maior do que o
+    // espaço exibido: o Flutter reduz a imagem e o vídeo fica mais nítido.
+    final scale = _snapshotMode ? _snapshotScale : 1.0;
     final physical = Rect.fromLTWH(
       rect.left * ratio,
       rect.top * ratio,
-      rect.width * ratio,
-      rect.height * ratio,
+      rect.width * ratio * scale,
+      rect.height * ratio * scale,
     );
     final screen = Offset.zero & (media?.size ?? Size.zero);
     final visible = TickerMode.of(context) &&
@@ -283,7 +339,23 @@ class _DesktopWebViewHostState extends State<_DesktopWebViewHost>
   Widget build(BuildContext context) {
     return _OverlayRectReporter(
       onRect: _onRect,
-      child: const SizedBox.expand(),
+      child: _snapshotMode
+          ? ValueListenableBuilder<ui.Image?>(
+              valueListenable: widget.controller.frame,
+              builder: (context, image, _) {
+                if (image == null) {
+                  return const SizedBox.expand();
+                }
+                return RawImage(
+                  image: image,
+                  // cover: preserva a proporção do frame; se a caixa diferir
+                  // por 1px, corta em vez de esticar (o "desenquadrado").
+                  fit: BoxFit.cover,
+                  filterQuality: FilterQuality.medium,
+                );
+              },
+            )
+          : const SizedBox.expand(),
     );
   }
 }

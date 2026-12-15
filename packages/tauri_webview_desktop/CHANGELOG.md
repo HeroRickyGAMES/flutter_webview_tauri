@@ -1,3 +1,18 @@
+## 0.1.8
+
+- Linux (Wayland/X11): o WebView agora e desenhado dentro do Flutter como
+  imagem (`renderMode=snapshot` no `extra`), em vez de depender da janela
+  nativa sobreposta. O GTK levanta a superficie do Flutter acima do
+  `GtkFixed` quando a janela ganha foco, escondendo o player mesmo com ele
+  mapeado e pintando. O WebView continua rodando atras e seus frames sao
+  enviados ao Dart por evento; a janela nativa fica transparente e sempre
+  visivel para o WebKit nao parar de renderizar. Resolve o player vazio no
+  Linux e funciona igual em Wayland e X11.
+- `snapshotScale`/`snapshotFps` no `extra` permitem renderizar o WebView em
+  resolucao maior que a exibida (video mais nitido) e controlar o custo.
+- `apply_visibility` nao esconde mais o WebView no modo snapshot (esconder
+  interrompia a renderizacao e os frames paravam).
+
 ## 0.1.7
 
 - Corrige o app inteiro ficar sem cliques do mouse no Linux depois de reusar

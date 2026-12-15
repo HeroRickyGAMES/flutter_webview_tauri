@@ -43,6 +43,10 @@ struct ViewState {
     last_url: String,
     overlay_visible: bool,
     paused: bool,
+    /// Retângulo físico (x, y, w, h) pedido pelo Dart. No Linux/Wayland o
+    /// GtkFixed pai pode realocar o filho com origem deslocada (overlay);
+    /// o handler de size_allocate usa isto para impor a allocation certa.
+    desired_bounds: Option<(f64, f64, f64, f64)>,
 }
 
 impl ViewState {
@@ -69,6 +73,9 @@ struct ViewEntry {
     title: Arc<Mutex<String>>,
     memory_mode: String,
     cache_enabled: bool,
+    /// O Flutter desenha os frames do WebView como imagem; a janela nativa
+    /// precisa continuar visível para o WebKit seguir renderizando.
+    snapshot_mode: bool,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -84,6 +91,8 @@ struct Settings {
     background_color: Option<i64>,
     intercept_navigation: Option<bool>,
     cache_enabled: Option<bool>,
+    /// Flags específicas de implementação (ex.: renderMode=snapshot).
+    extra: Option<HashMap<String, String>>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -200,11 +209,14 @@ fn args_str<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
 }
 
 fn apply_visibility(entry: &ViewEntry) {
-    let (visible, paused) = {
+    let (overlay_visible, paused) = {
         let state = entry.state.lock().unwrap_or_else(|error| error.into_inner());
         (state.overlay_visible, state.paused)
     };
-    let visible = visible && !paused;
+    // No modo snapshot a janela nativa fica atrás do Flutter e precisa
+    // continuar mapeada: escondê-la faria o WebKit parar de renderizar e o
+    // Dart ficaria sem frames para desenhar.
+    let visible = entry.snapshot_mode || (overlay_visible && !paused);
     let _ = entry.webview.set_visible(visible);
 
     #[cfg(target_os = "windows")]
@@ -228,14 +240,119 @@ fn apply_visibility(entry: &ViewEntry) {
     }
 }
 
+/// Codifica bytes em base64 padrão, sem dependência externa.
+#[cfg(target_os = "linux")]
+fn base64_encode(input: &[u8]) -> String {
+    const TABLE: &[u8; 64] =
+        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
+    for chunk in input.chunks(3) {
+        let b0 = chunk[0] as u32;
+        let b1 = *chunk.get(1).unwrap_or(&0) as u32;
+        let b2 = *chunk.get(2).unwrap_or(&0) as u32;
+        let triple = (b0 << 16) | (b1 << 8) | b2;
+        out.push(TABLE[((triple >> 18) & 0x3f) as usize] as char);
+        out.push(TABLE[((triple >> 12) & 0x3f) as usize] as char);
+        out.push(if chunk.len() > 1 {
+            TABLE[((triple >> 6) & 0x3f) as usize] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            TABLE[(triple & 0x3f) as usize] as char
+        } else {
+            '='
+        });
+    }
+    out
+}
+
+/// Espelha o WebView para o Flutter enviando frames como imagem.
+///
+/// A janela nativa do WebView fica atrás da superfície do Flutter (o GTK
+/// levanta o FlView quando a janela recebe foco), então ela não serve como
+/// camada visível. Aqui o WebView continua rodando (o vídeo toca) e cada frame
+/// renderizado é enviado por evento ao Dart, que desenha a imagem dentro da
+/// árvore do Flutter. Funciona igual em Wayland e X11, não depende da ordem
+/// das janelas nativas e permite renderizar em resolução maior que a exibida.
+#[cfg(target_os = "linux")]
+fn start_snapshot_stream(webview: &WebView, callback: CallbackCtx, fps: u32) {
+    use gtk::prelude::*;
+    use webkit2gtk::{SnapshotOptions, SnapshotRegion, WebViewExt};
+    use wry::WebViewExtUnix;
+
+    let weak = webview.webview().downgrade();
+    let in_flight = std::rc::Rc::new(std::cell::Cell::new(false));
+    let interval = std::time::Duration::from_millis((1000 / fps.clamp(1, 30)) as u64);
+
+    gtk::glib::timeout_add_local(interval, move || {
+        let Some(native) = weak.upgrade() else {
+            return gtk::glib::ControlFlow::Break;
+        };
+        if in_flight.get() {
+            return gtk::glib::ControlFlow::Continue;
+        }
+        in_flight.set(true);
+        let in_flight = in_flight.clone();
+        native.snapshot(
+            SnapshotRegion::Visible,
+            SnapshotOptions::empty(),
+            None::<&gtk::gio::Cancellable>,
+            move |result| {
+                in_flight.set(false);
+                let Ok(surface) = result else { return };
+                let Ok(image) = gtk::cairo::ImageSurface::try_from(surface) else {
+                    return;
+                };
+                let (width, height) = (image.width(), image.height());
+                let cell = std::cell::RefCell::new(Vec::new());
+                let _ = image.with_data(|data| {
+                    let mut rgba = Vec::with_capacity(data.len());
+                    for pixel in data.chunks_exact(4) {
+                        // Cairo ARGB32 (BGRA no little-endian) -> RGBA.
+                        rgba.extend_from_slice(&[pixel[2], pixel[1], pixel[0], 255]);
+                    }
+                    *cell.borrow_mut() = rgba;
+                });
+                let rgba = cell.into_inner();
+                if rgba.is_empty() {
+                    return;
+                }
+                callback.emit(json!({
+                    "type": "frame",
+                    "width": width,
+                    "height": height,
+                    "data": base64_encode(&rgba),
+                }));
+            },
+        );
+        gtk::glib::ControlFlow::Continue
+    });
+}
+
 #[cfg(target_os = "linux")]
 fn tune_linux(webview: &WebView, memory_mode: &str, cache_enabled: bool) {
+    use gtk::prelude::WidgetExt;
     use webkit2gtk::{CacheModel, ProcessModel, SettingsExt, WebContextExt, WebViewExt};
     use wry::WebViewExtUnix;
 
     let native = webview.webview();
-    if let Some(settings) = native.settings() {
+    // Força um novo ciclo de alocação do GtkFixed pai: sem isso, em
+    // Wayland o filho pode permanecer com allocation 0x0 (foi o que o
+    // bounds() logo após a criação reportou) e nunca pintar.
+    if let Some(parent) = native.parent() {
+        parent.queue_resize();
+    }
+    if let Some(settings) = WebViewExt::settings(&native) {
         settings.set_enable_page_cache(cache_enabled);
+        // Wayland: com hardware acceleration o WebKitGTK tenta apresentar
+        // via dmabuf/EGL e, em GPUs hibridas (Intel+NVIDIA), a superficie
+        // fica preta mesmo com allocation/visibilidade corretas — a pagina
+        // carrega mas nada pinta. Software rendering pinta em qualquer
+        // compositor; o custo e CPU, aceitavel para o player embutido.
+        settings.set_hardware_acceleration_policy(
+            webkit2gtk::HardwareAccelerationPolicy::Never,
+        );
     }
     if memory_mode == "low" {
         if let Some(context) = native.context() {
@@ -523,6 +640,13 @@ fn create_view(
         }
     }
 
+    // Linux/Wayland: sem o renderer dmabuf o WebKitGTK usa o caminho de
+    // compositing compativel com qualquer compositor/GPU. Precisa estar
+    // no ambiente antes do primeiro WebView (o WebProcess herda o env do
+    // processo UI na criacao). Ver tune_linux (hardware acceleration).
+    #[cfg(target_os = "linux")]
+    std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+
     let webview = CONTEXT.with(|slot| {
         let mut slot = slot.borrow_mut();
         let context = slot.get_or_insert_with(|| WebContext::new(data_directory));
@@ -577,8 +701,68 @@ fn create_view(
 
     #[cfg(target_os = "linux")]
     tune_linux(&webview, &memory_mode, cache_enabled);
+    // Linux/Wayland: o GtkFixed pai (filho do GtkOverlay) pode realocar o
+    // WebView com origem deslocada ou tamanho 0x0 — a pagina carrega, mas
+    // nada pinta. Impomos a allocation desejada (retangulo fisico do Dart
+    // convertido para logico) sempre que o container alocar diferente.
+    #[cfg(target_os = "linux")]
+    {
+        use gtk::prelude::WidgetExt;
+        use wry::WebViewExtUnix;
+        {
+            let mut st = state.lock().unwrap_or_else(|error| error.into_inner());
+            st.desired_bounds = Some((x, y, width, height));
+        }
+        let native = webview.webview();
+        let st = state.clone();
+        native.connect_size_allocate(move |w, alloc| {
+            let desired = {
+                let s = st.lock().unwrap_or_else(|error| error.into_inner());
+                s.desired_bounds
+            };
+            if let Some((dx, dy, dw, dh)) = desired {
+                let scale = w.scale_factor() as f64;
+                let (lx, ly, lw, lh) = (
+                    (dx / scale) as i32,
+                    (dy / scale) as i32,
+                    (dw / scale) as i32,
+                    (dh / scale) as i32,
+                );
+                if alloc.x() != lx || alloc.y() != ly || alloc.width() != lw || alloc.height() != lh {
+                    let correction = gtk::Allocation::new(lx, ly, lw, lh);
+                    let wc = w.clone();
+                    gtk::glib::source::idle_add_local_once(move || {
+                        wc.size_allocate(&correction);
+                    });
+                }
+            }
+        });
+    }
     #[cfg(target_os = "windows")]
     tune_windows(&webview, &memory_mode, false);
+
+    let extra = settings.extra.clone().unwrap_or_default();
+    let snapshot_mode = cfg!(target_os = "linux")
+        && extra
+            .get("renderMode")
+            .map(|mode| mode == "snapshot")
+            .unwrap_or(false);
+
+    #[cfg(target_os = "linux")]
+    if snapshot_mode {
+        // A janela nativa continua mapeada (o WebKit precisa dela para
+        // renderizar), mas fica totalmente transparente: quem o usuário vê é
+        // a imagem desenhada pelo Flutter. Sem isso, quando o GTK a coloca
+        // acima do FlView, ela aparece cortada/desenquadrada por cima da barra.
+        use gtk::prelude::WidgetExt;
+        use wry::WebViewExtUnix;
+        webview.webview().set_opacity(0.0);
+        let fps = extra
+            .get("snapshotFps")
+            .and_then(|value| value.parse::<u32>().ok())
+            .unwrap_or(12);
+        start_snapshot_stream(&webview, callback_ctx, fps);
+    }
 
     Ok(ViewEntry {
         webview,
@@ -587,6 +771,7 @@ fn create_view(
         title,
         memory_mode,
         cache_enabled,
+        snapshot_mode,
     })
 }
 
@@ -664,6 +849,14 @@ pub extern "C" fn flutter_webview_tauri_core_set_bounds(
             if let Err(error) = entry.webview.set_bounds(rect) {
                 set_last_error(format!("Could not resize the WebView: {error}"));
                 return -1;
+            }
+            // Registra o retângulo desejado: o handler de size_allocate
+            // (create_view) impõe esta allocation no Linux/Wayland.
+            #[cfg(target_os = "linux")]
+            {
+                let mut state =
+                    entry.state.lock().unwrap_or_else(|error| error.into_inner());
+                state.desired_bounds = Some((x, y, width, height));
             }
             apply_visibility(entry);
             0
