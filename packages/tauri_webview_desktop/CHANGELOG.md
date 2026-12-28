@@ -1,3 +1,14 @@
+## 0.1.9
+
+- Linux: `snapshotClicks=true` no `extra` repassa para a pagina o clique dado
+  na imagem do modo snapshot, na mesma posicao.
+- Linux e Windows: `newWindow=message` no `extra` envia os links que abririam
+  outra janela (`target="_blank"`) para `onMessage`, no canal
+  `tauriwebview:newWindow`, com a URL como mensagem. A pagina nao consegue
+  escrever nos canais `tauriwebview:*`.
+- Linux: numeros decimais nos comandos usam sempre ponto. Em sistemas em
+  portugues eles saiam com virgula e o comando perdia os argumentos.
+
 ## 0.1.8
 
 - Linux (Wayland/X11): o WebView agora e desenhado dentro do Flutter como
