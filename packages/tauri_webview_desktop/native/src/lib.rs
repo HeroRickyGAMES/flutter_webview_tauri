@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use wry::dpi::{PhysicalPosition, PhysicalSize};
-use wry::{PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder};
+use wry::{NewWindowResponse, PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder};
 
 type EventCallback = extern "C" fn(i64, *const c_char, *mut c_void);
 
@@ -375,6 +375,67 @@ fn tune_windows(webview: &WebView, memory_mode: &str, paused: bool) {
     let _ = webview.set_memory_usage_level(level);
 }
 
+/// Canal reservado aos eventos do próprio plugin; a página não pode usá-lo.
+const RESERVED_CHANNEL: &str = "tauriwebview:";
+const NEW_WINDOW_CHANNEL: &str = "tauriwebview:newWindow";
+
+/// Repassa ao WebView um clique que o usuário deu na imagem espelhada.
+///
+/// `fx`/`fy` são a posição relativa (0..1) dentro da imagem. No modo snapshot
+/// a janela nativa não recebe o mouse, então o Dart envia o toque e aqui ele
+/// vira um clique primário na mesma posição da página.
+#[cfg(target_os = "linux")]
+fn forward_click(webview: &WebView, fx: f64, fy: f64) -> Result<(), String> {
+    use gtk::gdk::ffi as gdk;
+    use gtk::glib::translate::ToGlibPtr;
+    use gtk::prelude::*;
+    use wry::WebViewExtUnix;
+
+    if !(0.0..=1.0).contains(&fx) || !(0.0..=1.0).contains(&fy) {
+        return Err("click requires x and y between 0 and 1".to_owned());
+    }
+    let widget = webview.webview();
+    let window = widget
+        .window()
+        .ok_or_else(|| "The WebView is not realized.".to_owned())?;
+    let pointer = window
+        .display()
+        .default_seat()
+        .and_then(|seat| seat.pointer())
+        .ok_or_else(|| "No pointer device is available.".to_owned())?;
+    let x = fx * f64::from(widget.allocated_width());
+    let y = fy * f64::from(widget.allocated_height());
+    let (_, origin_x, origin_y) = window.origin();
+    let time = (gtk::glib::monotonic_time() / 1000) as u32;
+
+    for (kind, state) in [
+        (gdk::GDK_BUTTON_PRESS, 0),
+        (gdk::GDK_BUTTON_RELEASE, gdk::GDK_BUTTON1_MASK),
+    ] {
+        // SAFETY: o evento é criado e liberado aqui; `gdk_event_free` solta a
+        // referência da janela adicionada por `to_glib_full`.
+        unsafe {
+            let event = gdk::gdk_event_new(kind);
+            let button = &mut (*event).button;
+            button.window = window.to_glib_full();
+            button.time = time;
+            button.x = x;
+            button.y = y;
+            button.x_root = f64::from(origin_x) + x;
+            button.y_root = f64::from(origin_y) + y;
+            button.state = state;
+            button.button = 1;
+            gdk::gdk_event_set_device(event, pointer.to_glib_none().0);
+            gtk::ffi::gtk_widget_event(
+                widget.upcast_ref::<gtk::Widget>().to_glib_none().0,
+                event,
+            );
+            gdk::gdk_event_free(event);
+        }
+    }
+    Ok(())
+}
+
 fn interceptor_script() -> &'static str {
     r#"
 (function () {
@@ -484,10 +545,14 @@ fn build_builder<'a>(
             return;
         };
         let kind = value.get("kind").and_then(Value::as_str).unwrap_or("");
+        let channel = value.get("channel").and_then(Value::as_str).unwrap_or("");
+        if channel.starts_with(RESERVED_CHANNEL) {
+            return;
+        }
         match kind {
             "message" => ipc_callback.emit(json!({
                 "type": "message",
-                "channel": value.get("channel").and_then(Value::as_str).unwrap_or(""),
+                "channel": channel,
                 "message": value.get("message").and_then(Value::as_str).unwrap_or(""),
             })),
             "console" => ipc_callback.emit(json!({
@@ -509,6 +574,22 @@ fn build_builder<'a>(
             _ => {}
         }
     });
+
+    let reports_new_window = settings
+        .extra
+        .as_ref()
+        .and_then(|extra| extra.get("newWindow"))
+        .is_some_and(|mode| mode == "message");
+    if reports_new_window {
+        builder = builder.with_new_window_req_handler(move |url, _| {
+            callback.emit(json!({
+                "type": "message",
+                "channel": NEW_WINDOW_CHANNEL,
+                "message": url,
+            }));
+            NewWindowResponse::Deny
+        });
+    }
 
     let nav_callback = callback;
     let nav_state = state.clone();
@@ -866,6 +947,11 @@ pub extern "C" fn flutter_webview_tauri_core_set_bounds(
 
 fn command_impl(entry: &mut ViewEntry, method: &str, args: &Value) -> Result<(), String> {
     match method {
+        #[cfg(target_os = "linux")]
+        "click" => {
+            let coordinate = |key| args.get(key).and_then(Value::as_f64).unwrap_or(-1.0);
+            forward_click(&entry.webview, coordinate("x"), coordinate("y"))
+        }
         "loadUrl" => {
             let url = args_str(args, "url").ok_or_else(|| "loadUrl requires a url".to_owned())?;
             let headers = args

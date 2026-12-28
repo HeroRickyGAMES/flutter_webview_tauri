@@ -85,9 +85,11 @@ void AppendJsonValue(std::string* out, FlValue* value) {
       out->append(std::to_string(fl_value_get_int(value)));
       break;
     case FL_VALUE_TYPE_FLOAT: {
-      char buffer[64];
-      std::snprintf(buffer, sizeof(buffer), "%.17g", fl_value_get_float(value));
-      out->append(buffer);
+      // snprintf usa a virgula decimal do idioma do sistema (0,5 em pt_BR), o
+      // que nao e JSON valido.
+      char buffer[G_ASCII_DTOSTR_BUF_SIZE];
+      out->append(
+          g_ascii_dtostr(buffer, sizeof(buffer), fl_value_get_float(value)));
       break;
     }
     case FL_VALUE_TYPE_STRING:

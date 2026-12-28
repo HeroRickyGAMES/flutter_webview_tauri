@@ -173,6 +173,10 @@ class _DesktopController extends TauriWebViewController {
     return completer.future;
   }
 
+  /// Repassa um clique; [x] e [y] vão de 0 a 1 dentro do WebView.
+  Future<void> click(double x, double y) =>
+      sendVoid('click', <String, dynamic>{'x': x, 'y': y});
+
   /// Creates or moves the native overlay.
   void updateOverlay(Rect physicalRect, bool visible) {
     if (isDisposed) {
@@ -280,6 +284,25 @@ class _DesktopWebViewHostState extends State<_DesktopWebViewHost>
       ) ??
       1.0;
 
+  /// `snapshotClicks=true`: o clique na imagem chega à página. Sem isso a
+  /// imagem é só visual e o app decide o que fazer com o clique.
+  bool get _forwardClicks =>
+      _snapshotMode &&
+      widget.controller.params.settings.extra['snapshotClicks'] == 'true';
+
+  Future<void> _click(Offset position) async {
+    final size = context.size;
+    if (size == null || size.isEmpty) return;
+    try {
+      await widget.controller.click(
+        (position.dx / size.width).clamp(0.0, 1.0),
+        (position.dy / size.height).clamp(0.0, 1.0),
+      );
+    } on PlatformException catch (error) {
+      debugPrint('flutter_webview_tauri: clique não repassado: $error');
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -337,7 +360,7 @@ class _DesktopWebViewHostState extends State<_DesktopWebViewHost>
 
   @override
   Widget build(BuildContext context) {
-    return _OverlayRectReporter(
+    final view = _OverlayRectReporter(
       onRect: _onRect,
       child: _snapshotMode
           ? ValueListenableBuilder<ui.Image?>(
@@ -356,6 +379,15 @@ class _DesktopWebViewHostState extends State<_DesktopWebViewHost>
               },
             )
           : const SizedBox.expand(),
+    );
+    if (!_forwardClicks) return view;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (details) => unawaited(_click(details.localPosition)),
+        child: view,
+      ),
     );
   }
 }
